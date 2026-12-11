@@ -678,7 +678,7 @@
           <h2>📦 Katalog Item / Potion / Skill</h2>
           <span id="catEditBadge" class="badge badge-purple hidden">Mode Edit</span>
         </div>
-        <p class="card-desc">Rilis Item, Potion, atau Skill baru langsung ke <b>catalog.json</b> tanpa coding ulang game.</p>
+        <p class="card-desc">Pilih kategori, stat yang ditingkatkan (HP, MP, ATK, DEF, SPD, dll), serta mode aktif atau pasif.</p>
 
         <div class="row-2-eq">
           <div class="field">
@@ -704,8 +704,8 @@
         <div class="field">
           <label>Ikon &amp; Nama Konten</label>
           <div class="row-icon-name">
-            <input type="text" id="catIcon" value="🪽" maxlength="4" style="text-align:center; font-size:20px;" />
-            <input type="text" id="catName" placeholder="Contoh: Sayap Emas" oninput="autoFillCatalogId()" />
+            <input type="text" id="catIcon" value="👑" maxlength="4" style="text-align:center; font-size:20px;" />
+            <input type="text" id="catName" placeholder="Contoh: King" oninput="autoFillCatalogId()" />
           </div>
           <div class="emoji-bar">
             <button type="button" class="emoji-chip" onclick="setCatIcon('🪽')">🪽</button>
@@ -723,7 +723,7 @@
 
         <div class="field">
           <label>ID Unik Konten (Otomatis / Bisa Diedit)</label>
-          <input type="text" id="catId" class="mono" placeholder="SKILL_SAYAP_EMAS" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')" />
+          <input type="text" id="catId" class="mono" placeholder="SKILL_KING" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')" />
         </div>
 
         <div class="field">
@@ -744,81 +744,102 @@
           </div>
           <div class="field">
             <label>Harga Jual</label>
-            <input type="number" id="catPrice" min="1" step="1" value="500" />
+            <input type="number" id="catPrice" min="1" step="1" value="50000" />
           </div>
         </div>
 
         <div class="field">
-          <label>Efek Utama di Sistem Game</label>
+          <label>Stat / Efek yang Ditingkatkan</label>
           <select id="catEffectType" onchange="updateCatalogEffectHints()">
-            <option value="BUFF_HP">Tambah HP / Max HP (+%)</option>
-            <option value="RESTORE_ENERGY">Pulihkan Energi / Stamina (+%)</option>
-            <option value="BUFF_INCOME">Gandakan Pendapatan / Profit (+%)</option>
-            <option value="BUFF_LUCK">Tambah Peluang Hoki / Drop (+%)</option>
-            <option value="SKILL_ACTIVE">Skill Aktif / Power (+%)</option>
-            <option value="SKILL_PASSIVE">Skill Pasif Permanen (+%)</option>
-            <option value="ADD_RP">Tambah Uang Rp Instan (+Rp)</option>
-            <option value="ADD_GOLD">Tambah Gold ALTA Instan (+Gold)</option>
-            <option value="NONE">Koleksi / Bahan / Artefak Biasa</option>
+            <optgroup label="Stat Pertempuran & Karakter">
+              <option value="BUFF_HP">❤️ HP / Max HP (+%)</option>
+              <option value="BUFF_MP">💧 MP / Mana / Energi (+%)</option>
+              <option value="BUFF_ATK">⚔️ ATK / Serangan (+%)</option>
+              <option value="BUFF_DEF">🛡️ DEF / Pertahanan (+%)</option>
+              <option value="BUFF_SPD">💨 SPD / Kecepatan (+%)</option>
+              <option value="BUFF_CRIT">🎯 CRIT / Peluang Kritis (+%)</option>
+              <option value="BUFF_ALL_STATS">👑 ALL STATS — HP, MP, ATK, DEF, SPD (+%)</option>
+            </optgroup>
+            <optgroup label="Ekonomi & Hoki">
+              <option value="BUFF_INCOME">💰 Profit / Pendapatan (+%)</option>
+              <option value="BUFF_LUCK">🍀 Luck / Peluang Drop (+%)</option>
+              <option value="ADD_RP">💵 Tambah Uang Rp Instan (+Rp)</option>
+              <option value="ADD_GOLD">🪙 Tambah Gold ALTA Instan (+Gold)</option>
+            </optgroup>
+            <optgroup label="Lainnya">
+              <option value="SKILL_PASSIVE">✨ Bonus Pasif Umum (+%)</option>
+              <option value="NONE">🎒 Koleksi / Bahan / Artefak Biasa</option>
+            </optgroup>
           </select>
         </div>
 
         <div id="catEffectParamsRow" style="display:flex; flex-direction:column; gap:14px;">
-          <div class="field">
-            <label id="catEffectValLabel">Bonus HP / Max HP (%)</label>
-            <input type="number" id="catEffectValue" min="0" step="1" value="100" />
+          <div class="row-2-eq">
+            <div class="field">
+              <label id="catEffectValLabel">Bonus HP / Max HP (%)</label>
+              <input type="number" id="catEffectValue" min="0" step="1" value="100" />
+            </div>
+            <div class="field" id="catModeWrapper">
+              <label>Sifat Efek</label>
+              <select id="catActivationMode" onchange="toggleCatalogTimingMode()">
+                <option value="ACTIVE">Aktif (Berdurasi &amp; Cooldown)</option>
+                <option value="PASSIVE">Pasif Permanen (Nyala Terus)</option>
+              </select>
+            </div>
           </div>
 
-          <div class="field">
-            <label>Durasi Aktif Efek</label>
-            <div class="row-4">
-              <div class="sub-field">
-                <span class="sub-label">Detik</span>
-                <input type="number" id="catActSeconds" min="0" step="1" value="10" placeholder="0" oninput="updateCatalogTimePreview()" />
+          <div id="catTimingSection" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="field">
+              <label>Durasi Aktif Efek</label>
+              <div class="row-4">
+                <div class="sub-field">
+                  <span class="sub-label">Detik</span>
+                  <input type="number" id="catActSeconds" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Menit</span>
+                  <input type="number" id="catActMinutes" min="0" step="1" value="1" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Jam</span>
+                  <input type="number" id="catActHours" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Hari</span>
+                  <input type="number" id="catActDays" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
               </div>
-              <div class="sub-field">
-                <span class="sub-label">Menit</span>
-                <input type="number" id="catActMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
-              <div class="sub-field">
-                <span class="sub-label">Jam</span>
-                <input type="number" id="catActHours" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
-              <div class="sub-field">
-                <span class="sub-label">Hari</span>
-                <input type="number" id="catActDays" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
+              <div id="catActivePreview" class="hint">Durasi Aktif: 1 Menit</div>
             </div>
-            <div id="catActivePreview" class="hint">Durasi Aktif: 10 Detik</div>
-          </div>
 
-          <div class="field">
-            <label>Cooldown (Waktu Tunggu Pakai Ulang)</label>
-            <div class="row-4">
-              <div class="sub-field">
-                <span class="sub-label">Detik</span>
-                <input type="number" id="catCdSeconds" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+            <div class="field">
+              <label>Cooldown (Waktu Tunggu Pakai Ulang)</label>
+              <div class="row-4">
+                <div class="sub-field">
+                  <span class="sub-label">Detik</span>
+                  <input type="number" id="catCdSeconds" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Menit</span>
+                  <input type="number" id="catCdMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Jam</span>
+                  <input type="number" id="catCdHours" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
+                <div class="sub-field">
+                  <span class="sub-label">Hari</span>
+                  <input type="number" id="catCdDays" min="0" step="1" value="1" placeholder="0" oninput="updateCatalogTimePreview()" />
+                </div>
               </div>
-              <div class="sub-field">
-                <span class="sub-label">Menit</span>
-                <input type="number" id="catCdMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
-              <div class="sub-field">
-                <span class="sub-label">Jam</span>
-                <input type="number" id="catCdHours" min="0" step="1" value="7" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
-              <div class="sub-field">
-                <span class="sub-label">Hari</span>
-                <input type="number" id="catCdDays" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
-              </div>
+              <div id="catCooldownPreview" class="hint">Cooldown: 1 Hari</div>
             </div>
-            <div id="catCooldownPreview" class="hint">Cooldown: 7 Jam</div>
           </div>
         </div>
 
         <div class="field">
           <label>Deskripsi Singkat (Muncul di Game)</label>
-          <input type="text" id="catDescription" placeholder="Contoh: Meningkatkan HP +100% selama 10 detik (Cooldown 7 Jam)." />
+          <input type="text" id="catDescription" placeholder="Contoh: Meningkatkan HP +100% selama 1 Menit (Cooldown 1 Hari)." />
         </div>
 
         <div class="row-2-eq" id="catActionRow">
@@ -872,7 +893,7 @@
 
         <div id="ogCustomItemField" class="field hidden">
           <label>ID / Nama Persis Item Custom</label>
-          <input type="text" id="ogCustomItemName" placeholder="Contoh: SKILL_SAYAP_EMAS" />
+          <input type="text" id="ogCustomItemName" placeholder="Contoh: SKILL_KING" />
         </div>
 
         <button id="btnSendOnlineGift" class="btn-gold" onclick="sendOnlineGift()">🎁 Kirim Hadiah Sekarang (1-Klik)</button>
@@ -949,7 +970,7 @@
 
           <div id="seizeCustomItemField" class="field hidden">
             <label>ID / Nama Persis Item Custom</label>
-            <input type="text" id="seizeCustomItemName" placeholder="Contoh: SKILL_SAYAP_EMAS" />
+            <input type="text" id="seizeCustomItemName" placeholder="Contoh: SKILL_KING" />
           </div>
         </div>
 
@@ -1080,7 +1101,7 @@
 
         <div id="customItemField" class="field hidden">
           <label>ID / Nama Persis Item Custom</label>
-          <input type="text" id="giftCustomItemName" placeholder="Contoh: SKILL_SAYAP_EMAS" />
+          <input type="text" id="giftCustomItemName" placeholder="Contoh: SKILL_KING" />
         </div>
 
         <div class="field">
@@ -1177,6 +1198,22 @@
       { value: "SLOT_MOBIL", label: "+Slot Parkir Mobil Showroom" },
       { value: "SLOT_MOTOR", label: "+Slot Parkir Motor Showroom" }
     ];
+
+    const STAT_LABELS = {
+      BUFF_HP: "HP / Max HP",
+      BUFF_MP: "MP / Mana / Energi",
+      BUFF_ATK: "ATK / Serangan",
+      BUFF_DEF: "DEF / Pertahanan",
+      BUFF_SPD: "SPD / Kecepatan",
+      BUFF_CRIT: "CRIT / Peluang Kritis",
+      BUFF_ALL_STATS: "ALL STATS (HP, MP, ATK, DEF, SPD)",
+      BUFF_INCOME: "Profit / Pendapatan",
+      BUFF_LUCK: "Luck / Peluang Drop",
+      SKILL_PASSIVE: "Bonus Pasif Umum",
+      ADD_RP: "Uang Rp",
+      ADD_GOLD: "Gold ALTA",
+      NONE: "Koleksi"
+    };
 
     let activePrivateKey = null;
     let activePublicKeySpkiB64 = "";
@@ -1449,10 +1486,10 @@
         document.getElementById("catEffectType").value = "BUFF_HP";
       } else if (cat === "POTION") {
         iconInput.value = "🧪";
-        document.getElementById("catEffectType").value = "RESTORE_ENERGY";
+        document.getElementById("catEffectType").value = "BUFF_MP";
       } else {
-        iconInput.value = "🎒";
-        document.getElementById("catEffectType").value = "NONE";
+        iconInput.value = "👑";
+        document.getElementById("catEffectType").value = "BUFF_ALL_STATS";
       }
       updateCatalogEffectHints();
       if (!isEditingCatalog) autoFillCatalogId();
@@ -1475,6 +1512,12 @@
       document.getElementById("catShopPriceRow").classList.toggle("hidden", !inShop);
     }
 
+    function toggleCatalogTimingMode() {
+      const mode = document.getElementById("catActivationMode").value;
+      document.getElementById("catTimingSection").classList.toggle("hidden", mode === "PASSIVE");
+      updateCatalogTimePreview();
+    }
+
     function updateCatalogTimePreview() {
       const act = getSecondsFrom4Ids("catActSeconds", "catActMinutes", "catActHours", "catActDays");
       const cd = getSecondsFrom4Ids("catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
@@ -1488,6 +1531,7 @@
       const eff = document.getElementById("catEffectType").value;
       const row = document.getElementById("catEffectParamsRow");
       const valLabel = document.getElementById("catEffectValLabel");
+      const modeWrap = document.getElementById("catModeWrapper");
 
       if (eff === "NONE") {
         row.classList.add("hidden");
@@ -1495,16 +1539,17 @@
       }
       row.classList.remove("hidden");
 
-      if (eff === "BUFF_HP") {
-        valLabel.textContent = "Bonus HP / Max HP (%)";
-      } else if (eff === "RESTORE_ENERGY") {
-        valLabel.textContent = "Pulihkan Energi (%)";
-      } else if (eff === "ADD_RP") {
-        valLabel.textContent = "Jumlah Uang Rp";
-      } else if (eff === "ADD_GOLD") {
-        valLabel.textContent = "Jumlah Gold ALTA";
-      } else if (eff === "BUFF_INCOME" || eff === "BUFF_LUCK" || eff === "SKILL_ACTIVE" || eff === "SKILL_PASSIVE") {
-        valLabel.textContent = "Bonus Persentase (%)";
+      const isInstantCurrency = eff === "ADD_RP" || eff === "ADD_GOLD";
+      modeWrap.classList.toggle("hidden", isInstantCurrency);
+
+      if (isInstantCurrency) {
+        valLabel.textContent = eff === "ADD_RP" ? "Jumlah Uang Rp" : "Jumlah Gold ALTA";
+        document.getElementById("catActivationMode").value = "ACTIVE";
+        document.getElementById("catTimingSection").classList.add("hidden");
+      } else {
+        const statName = STAT_LABELS[eff] || "Stat";
+        valLabel.textContent = `Bonus ${statName} (%)`;
+        toggleCatalogTimingMode();
       }
       updateCatalogTimePreview();
     }
@@ -1531,7 +1576,7 @@
       document.getElementById("catEditBadge").classList.remove("hidden");
       document.getElementById("catCategory").value = item.category || "SKILL";
       document.getElementById("catRarity").value = item.rarity || "LEGENDARY";
-      document.getElementById("catIcon").value = item.icon || "🪽";
+      document.getElementById("catIcon").value = item.icon || "👑";
       document.getElementById("catName").value = item.name || "";
       document.getElementById("catId").value = item.id;
       document.getElementById("catId").disabled = true;
@@ -1540,10 +1585,15 @@
       document.getElementById("catCurrency").value = item.currency || "GOLD";
       document.getElementById("catPrice").value = item.price || 500;
       document.getElementById("catEffectType").value = item.effectType || "BUFF_HP";
-      updateCatalogEffectHints();
       document.getElementById("catEffectValue").value = item.effectValue || 0;
-      set4IdsFromSeconds(item.activeDurationSec ?? 0, "catActSeconds", "catActMinutes", "catActHours", "catActDays");
-      set4IdsFromSeconds(item.cooldownSec ?? item.durationSec ?? 0, "catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
+
+      const actSec = Number(item.activeDurationSec ?? 0);
+      const cdSec = Number(item.cooldownSec ?? item.durationSec ?? 0);
+      document.getElementById("catActivationMode").value = (actSec === 0 && cdSec === 0) ? "PASSIVE" : "ACTIVE";
+      updateCatalogEffectHints();
+
+      set4IdsFromSeconds(actSec, "catActSeconds", "catActMinutes", "catActHours", "catActDays");
+      set4IdsFromSeconds(cdSec, "catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
       updateCatalogTimePreview();
       document.getElementById("catDescription").value = item.description || "";
 
@@ -1575,13 +1625,26 @@
         const price = inShop ? Math.max(1, Math.floor(Number(document.getElementById("catPrice").value) || 1)) : 0;
         const effectType = document.getElementById("catEffectType").value;
         const effectValue = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catEffectValue").value) || 0));
-        const activeDurationSec = effectType === "NONE"
+
+        const isPassive = document.getElementById("catActivationMode").value === "PASSIVE"
+          || effectType === "NONE"
+          || effectType === "ADD_RP"
+          || effectType === "ADD_GOLD";
+
+        const activeDurationSec = isPassive
           ? 0
           : getSecondsFrom4Ids("catActSeconds", "catActMinutes", "catActHours", "catActDays").totalSeconds;
-        const cooldownSec = effectType === "NONE"
+        const cooldownSec = isPassive
           ? 0
           : getSecondsFrom4Ids("catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays").totalSeconds;
-        const description = document.getElementById("catDescription").value.trim() || `${name} (${category})`;
+
+        const statLabel = STAT_LABELS[effectType] || effectType;
+        const autoDesc = effectType === "NONE"
+          ? `${name} (${category})`
+          : (isPassive
+              ? `Pasif Permanen: +${effectValue}% ${statLabel}.`
+              : `Meningkatkan ${statLabel} +${effectValue}% selama ${formatSecondsReadable(activeDurationSec)} (Cooldown ${formatSecondsReadable(cooldownSec)}).`);
+        const description = document.getElementById("catDescription").value.trim() || autoDesc;
 
         if (!name) throw new Error("Nama Konten wajib diisi.");
         if (!id) throw new Error("ID Unik Konten wajib diisi.");
@@ -1673,7 +1736,7 @@
         populateItemDropdowns();
         renderCatalogList(cachedCatalogItems);
         resetCatalogForm();
-        showAlert("catAlert", `🚀 SUKSES! ${icon} ${name} (${id}) resmi terpasang di catalog.json!`);
+        showAlert("catAlert", `🚀 SUKSES! ${icon} ${name} (${statLabel} +${effectValue}%) resmi terpasang di catalog.json!`);
       } catch (err) {
         showAlert("catAlert", err.message, true);
       } finally {
@@ -1713,11 +1776,15 @@
         const priceInfo = item.inShop
           ? `${Number(item.price).toLocaleString("id-ID")} ${item.currency}`
           : "Eksklusif Admin";
-        const timingInfo = `Aktif ${formatSecondsReadable(item.activeDurationSec || 0)} • CD ${formatSecondsReadable(item.cooldownSec || 0)}`;
+        const statName = STAT_LABELS[item.effectType] || item.effectType;
+        const isPassive = (item.activeDurationSec || 0) === 0 && (item.cooldownSec || 0) === 0;
+        const timingInfo = isPassive
+          ? "Pasif Permanen"
+          : `Aktif ${formatSecondsReadable(item.activeDurationSec || 0)} • CD ${formatSecondsReadable(item.cooldownSec || 0)}`;
 
         const subEl = document.createElement("div");
         subEl.className = "ban-sub";
-        subEl.textContent = `${item.effectType} (+${item.effectValue}) • ${timingInfo} • ${priceInfo}`;
+        subEl.textContent = `${statName} (+${item.effectValue}%) • ${timingInfo} • ${priceInfo}`;
 
         meta.appendChild(idEl);
         meta.appendChild(subEl);
