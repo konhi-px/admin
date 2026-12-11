@@ -183,6 +183,43 @@
       gap: 10px;
     }
 
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .sub-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .sub-field:focus-within {
+      border-color: var(--gold);
+    }
+
+    .sub-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gold);
+    }
+
+    .sub-field input {
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 0;
+    }
+
     .inline-group {
       display: flex;
       gap: 8px;
@@ -431,9 +468,22 @@
       </div>
 
       <div id="lockDurationField" class="field">
-        <label>Durasi Kunci (Menit)</label>
-        <input type="number" id="lockDurationMinutes" min="1" step="1" value="1440" oninput="updateDurationPreview()" />
-        <div id="durationPreview" class="hint">Setara: 24 Jam (1 Hari)</div>
+        <label>Durasi Kunci Sementara</label>
+        <div class="row-3">
+          <div class="sub-field">
+            <span class="sub-label">Menit</span>
+            <input type="number" id="lockMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateDurationPreview()" />
+          </div>
+          <div class="sub-field">
+            <span class="sub-label">Jam</span>
+            <input type="number" id="lockHours" min="0" step="1" value="1" placeholder="0" oninput="updateDurationPreview()" />
+          </div>
+          <div class="sub-field">
+            <span class="sub-label">Hari</span>
+            <input type="number" id="lockDays" min="0" step="1" value="0" placeholder="0" oninput="updateDurationPreview()" />
+          </div>
+        </div>
+        <div id="durationPreview" class="hint">Total: 1 Jam (60 Menit)</div>
       </div>
 
       <div id="lockReasonField" class="field">
@@ -863,11 +913,27 @@
       }
     }
 
+    function getLockDurationData() {
+      const mins = Math.max(0, Math.floor(Number(document.getElementById("lockMinutes").value) || 0));
+      const hours = Math.max(0, Math.floor(Number(document.getElementById("lockHours").value) || 0));
+      const days = Math.max(0, Math.floor(Number(document.getElementById("lockDays").value) || 0));
+      const totalMinutes = (days * 1440) + (hours * 60) + mins;
+      return { mins, hours, days, totalMinutes };
+    }
+
+    function formatDurationText(days, hours, mins) {
+      const parts = [];
+      if (days > 0) parts.push(`${days} Hari`);
+      if (hours > 0) parts.push(`${hours} Jam`);
+      if (mins > 0) parts.push(`${mins} Menit`);
+      return parts.length > 0 ? parts.join(" ") : "0 Menit";
+    }
+
     function updateDurationPreview() {
-      const mins = Math.max(1, Math.floor(Number(document.getElementById("lockDurationMinutes").value) || 0));
-      const hours = (mins / 60).toFixed(1).replace(/\.0$/, "");
-      const days = (mins / 1440).toFixed(2).replace(/\.00$/, "");
-      document.getElementById("durationPreview").textContent = `Setara: ${hours} Jam (${days} Hari)`;
+      const { mins, hours, days, totalMinutes } = getLockDurationData();
+      const readable = formatDurationText(days, hours, mins);
+      document.getElementById("durationPreview").textContent =
+        `Total: ${readable} (${totalMinutes.toLocaleString("id-ID")} Menit)`;
     }
 
     async function generateLockCode() {
@@ -879,9 +945,13 @@
         }
 
         const lockMode = document.getElementById("lockModeSelect").value;
-        const durationMinutes = lockMode === "TEMP"
-          ? Math.max(1, Math.floor(Number(document.getElementById("lockDurationMinutes").value) || 60))
-          : 0;
+        const { mins, hours, days, totalMinutes } = getLockDurationData();
+
+        if (lockMode === "TEMP" && totalMinutes <= 0) {
+          throw new Error("Isi durasi kunci minimal 1 Menit, Jam, atau Hari.");
+        }
+
+        const durationMinutes = lockMode === "TEMP" ? totalMinutes : 0;
         const reason = lockMode === "UNLOCK"
           ? "Dibuka oleh Admin ALTA."
           : (document.getElementById("lockReasonInput").value.replace(/\|/g, " ").trim() || "Akun dikunci oleh Admin ALTA.");
@@ -896,9 +966,13 @@
         const finalCode = await signRawPayload(rawPayload);
 
         let desc = "";
-        if (lockMode === "TEMP") desc = `KUNCI SEMENTARA (${durationMinutes} menit)`;
-        else if (lockMode === "PERM") desc = "KUNCI PERMANEN";
-        else desc = "BUKA KUNCI (UNLOCK)";
+        if (lockMode === "TEMP") {
+          desc = `KUNCI SEMENTARA (${formatDurationText(days, hours, mins)} / ${totalMinutes.toLocaleString("id-ID")} menit)`;
+        } else if (lockMode === "PERM") {
+          desc = "KUNCI PERMANEN";
+        } else {
+          desc = "BUKA KUNCI (UNLOCK)";
+        }
 
         document.getElementById("lockSummary").textContent = `Target: ${idAkun} | Aksi: ${desc}`;
         document.getElementById("lockCodeOutput").value = finalCode;
