@@ -4086,5 +4086,89 @@
     loadSavedKeypair();
     loadConnectionConfig();
   </script>
+  
+  <script>
+(() => {
+  const STORAGE_KEY = "alta_admin_active_tab";
+  const SCROLL_KEY_PREFIX = "alta_admin_scroll_";
+
+  function getSavedTabId() {
+    const hashMatch = window.location.hash.match(/tab=([a-zA-Z0-9_-]+)/);
+    if (hashMatch && hashMatch[1]) return hashMatch[1];
+    return localStorage.getItem(STORAGE_KEY) || "";
+  }
+
+  function saveActiveTab(tabId) {
+    if (!tabId) return;
+    localStorage.setItem(STORAGE_KEY, tabId);
+    history.replaceState(null, "", `#tab=${encodeURIComponent(tabId)}`);
+  }
+
+  function restoreLastTab() {
+    const savedId = getSavedTabId();
+    if (!savedId) return;
+
+    // Cari tombol menu yang menargetkan tabId (via data-tab, data-target, href, atau onclick)
+    const menuTrigger = document.querySelector(
+      `[data-tab="${savedId}"], [data-target="${savedId}"], [href="#${savedId}"], [onclick*="${savedId}"]`
+    );
+
+    if (menuTrigger) {
+      menuTrigger.click();
+      // Pastikan drawer/dropdown ☰ Menu tertutup kembali setelah auto-restore
+      const openDrawer = document.querySelector(".menu-dropdown.open, .nav-drawer.open, #menuDropdown.show");
+      if (openDrawer) openDrawer.classList.remove("open", "show");
+    } else {
+      // Fallback langsung aktifkan elemen section/panel jika tombol tidak ditemukan
+      const targetSection = document.getElementById(savedId);
+      if (targetSection) {
+        document.querySelectorAll("[data-tab-panel], .tab-pane, .admin-section").forEach((el) => {
+          el.style.display = el.id === savedId ? "block" : "none";
+          el.classList.toggle("active", el.id === savedId);
+        });
+      }
+    }
+
+    // Pulihkan posisi scroll terakhir pada tab tersebut
+    const savedScroll = sessionStorage.getItem(SCROLL_KEY_PREFIX + savedId);
+    if (savedScroll) {
+      requestAnimationFrame(() => window.scrollTo(0, parseInt(savedScroll, 10) || 0));
+    }
+  }
+
+  // Tangkap setiap klik perpindahan menu untuk disimpan otomatis
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tab], [data-target], [onclick]");
+    if (!btn) return;
+
+    const explicitId = btn.getAttribute("data-tab") || btn.getAttribute("data-target");
+    if (explicitId) {
+      saveActiveTab(explicitId.replace(/^#/, ""));
+      return;
+    }
+
+    const onclickAttr = btn.getAttribute("onclick") || "";
+    const fnArgMatch = onclickAttr.match(/\(\s*['"]([a-zA-Z0-9_-]+)['"]\s*\)/);
+    if (fnArgMatch && fnArgMatch[1]) {
+      saveActiveTab(fnArgMatch[1]);
+    }
+  });
+
+  // Simpan posisi scroll sebelum halaman di-refresh
+  window.addEventListener("beforeunload", () => {
+    const currentId = getSavedTabId();
+    if (currentId) {
+      sessionStorage.setItem(SCROLL_KEY_PREFIX + currentId, String(window.scrollY));
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", restoreLastTab);
+  } else {
+    restoreLastTab();
+  }
+})();
+</script>
+
 </body>
 </html>
