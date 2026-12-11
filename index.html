@@ -17,6 +17,7 @@
       --ok: #22c55e;
       --err: #ef4444;
       --blue: #38bdf8;
+      --purple: #a855f7;
     }
 
     * {
@@ -80,6 +81,12 @@
       border: 1px solid rgba(245, 185, 66, 0.35);
     }
 
+    .badge-purple {
+      background: rgba(168, 85, 247, 0.15);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
     .menu-btn {
       background: var(--card-2);
       color: var(--text);
@@ -126,6 +133,8 @@
       display: none;
       flex-direction: column;
       gap: 5px;
+      max-height: calc(100vh - 80px);
+      overflow-y: auto;
     }
 
     .nav-drawer.show {
@@ -204,6 +213,10 @@
       border-color: rgba(56, 189, 248, 0.4);
     }
 
+    .card-catalog {
+      border-color: rgba(168, 85, 247, 0.45);
+    }
+
     .card-gift {
       border-color: rgba(245, 185, 66, 0.4);
     }
@@ -278,7 +291,7 @@
       border-color: var(--gold);
     }
 
-    input:disabled {
+    input:disabled, select:disabled {
       opacity: 0.45;
     }
 
@@ -293,6 +306,12 @@
       gap: 10px;
     }
 
+    .row-icon-name {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 10px;
+    }
+
     .row-2-eq {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -303,6 +322,25 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+    }
+
+    .emoji-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .emoji-chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 15px;
+      width: auto;
+    }
+
+    .emoji-chip:hover {
+      border-color: var(--gold);
     }
 
     .sub-field {
@@ -383,6 +421,12 @@
 
     .btn-gold:hover {
       background: #ffc654;
+    }
+
+    .btn-purple {
+      background: var(--purple);
+      color: #fff;
+      width: 100%;
     }
 
     .btn-blue {
@@ -492,7 +536,7 @@
 
     .ban-id {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--gold);
     }
@@ -501,6 +545,12 @@
       font-size: 12px;
       color: var(--muted);
       word-break: break-word;
+    }
+
+    .btn-group-sm {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .hidden {
@@ -520,15 +570,18 @@
   <!-- MENU POJOK KANAN ATAS -->
   <div id="navBackdrop" class="nav-backdrop" onclick="closeNavMenu()"></div>
   <nav id="navDrawer" class="nav-drawer" aria-label="Menu Fitur Admin">
-    <div class="nav-section-label">Kontrol Online (1-Klik)</div>
+    <div class="nav-section-label">Kontrol &amp; Konten Online</div>
     <button class="nav-item active" data-target="screen-lock-online" onclick="switchScreen('screen-lock-online')">
       <span>🔒 Kunci Akun Online</span>
     </button>
-    <button class="nav-item" data-target="screen-seize-online" onclick="switchScreen('screen-seize-online')">
-      <span>⚖️ Tarik Aset Cheater</span>
+    <button class="nav-item" data-target="screen-catalog-online" onclick="switchScreen('screen-catalog-online')">
+      <span>📦 Tambah Item / Potion / Skill</span>
     </button>
     <button class="nav-item" data-target="screen-gift-online" onclick="switchScreen('screen-gift-online')">
       <span>🎁 Kirim Hadiah Online</span>
+    </button>
+    <button class="nav-item" data-target="screen-seize-online" onclick="switchScreen('screen-seize-online')">
+      <span>⚖️ Tarik Aset Cheater</span>
     </button>
 
     <div class="nav-divider"></div>
@@ -607,11 +660,184 @@
       </div>
     </section>
 
-    <!-- LAYAR 2: TARIK ASET CHEATER (ONLINE 1-KLIK & KODE OFFLINE) -->
+    <!-- LAYAR 2: TAMBAH ITEM / POTION / SKILL (CATALOG.JSON) -->
+    <section id="screen-catalog-online" class="screen">
+      <div class="card card-catalog">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2>📦 Katalog Item / Potion / Skill</h2>
+          <span id="catEditBadge" class="badge badge-purple hidden">Mode Edit</span>
+        </div>
+        <p class="card-desc">Rilis Item, Potion, atau Skill baru langsung ke <b>catalog.json</b> tanpa coding ulang game.</p>
+
+        <div class="row-2-eq">
+          <div class="field">
+            <label>Kategori Konten</label>
+            <select id="catCategory" onchange="onCatalogCategoryChange()">
+              <option value="POTION">🧪 Potion / Ramuan</option>
+              <option value="SKILL">⚡ Skill / Jurus</option>
+              <option value="ITEM">🎒 Item / Artefak</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Kelangkaan (Rarity)</label>
+            <select id="catRarity">
+              <option value="COMMON">Common (Putih)</option>
+              <option value="RARE">Rare (Biru)</option>
+              <option value="EPIC" selected>Epic (Ungu)</option>
+              <option value="LEGENDARY">Legendary (Emas)</option>
+              <option value="MYTHIC">Mythic (Merah)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Ikon &amp; Nama Konten</label>
+          <div class="row-icon-name">
+            <input type="text" id="catIcon" value="🧪" maxlength="4" style="text-align:center; font-size:20px;" />
+            <input type="text" id="catName" placeholder="Contoh: Ramuan Naga Merah" oninput="autoFillCatalogId()" />
+          </div>
+          <div class="emoji-bar">
+            <button type="button" class="emoji-chip" onclick="setCatIcon('🧪')">🧪</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('⚗️')">⚗️</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('⚡')">⚡</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('🔥')">🔥</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('❄️')">❄️</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('🐉')">🐉</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('👑')">👑</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('💎')">💎</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('🗡️')">🗡️</button>
+            <button type="button" class="emoji-chip" onclick="setCatIcon('📜')">📜</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>ID Unik Konten (Otomatis / Bisa Diedit)</label>
+          <input type="text" id="catId" class="mono" placeholder="POTION_RAMUAN_NAGA_MERAH" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')" />
+        </div>
+
+        <div class="field">
+          <label>Distribusi &amp; Harga Toko</label>
+          <select id="catInShop" onchange="toggleCatalogShopFields()">
+            <option value="true">Jual di Toko Game (Bisa Dibeli Player)</option>
+            <option value="false">Eksklusif Admin / Event (Tidak Dijual di Toko)</option>
+          </select>
+        </div>
+
+        <div id="catShopPriceRow" class="row-2-eq">
+          <div class="field">
+            <label>Mata Uang</label>
+            <select id="catCurrency">
+              <option value="GOLD">Gold ALTA</option>
+              <option value="RP">Uang Rp (Showroom)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Harga Jual</label>
+            <input type="number" id="catPrice" min="1" step="1" value="100" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Efek / Kemampuan di Game</label>
+          <select id="catEffectType" onchange="updateCatalogEffectHints()">
+            <option value="RESTORE_ENERGY">Pulihkan Energi / Stamina (+%)</option>
+            <option value="BUFF_INCOME">Gandakan Pendapatan / Profit (+%)</option>
+            <option value="BUFF_LUCK">Tambah Peluang Hoki / Drop (+%)</option>
+            <option value="SKILL_ACTIVE">Skill Aktif / Serangan / Ledakan Profit</option>
+            <option value="SKILL_PASSIVE">Skill Pasif Permanen (+%)</option>
+            <option value="ADD_RP">Tambah Uang Rp Instan (+Rp)</option>
+            <option value="ADD_GOLD">Tambah Gold ALTA Instan (+Gold)</option>
+            <option value="NONE">Koleksi / Bahan / Artefak Biasa</option>
+          </select>
+        </div>
+
+        <div id="catEffectParamsRow" class="row-2-eq">
+          <div class="field">
+            <label id="catEffectValLabel">Nilai Efek (%)</label>
+            <input type="number" id="catEffectValue" min="0" step="1" value="50" />
+          </div>
+          <div class="field">
+            <label id="catDurationLabel">Durasi / Cooldown (Detik)</label>
+            <input type="number" id="catDurationSec" min="0" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Deskripsi Singkat (Muncul di Game)</label>
+          <input type="text" id="catDescription" placeholder="Contoh: Memulihkan 50% energi pemain secara instan." />
+        </div>
+
+        <div class="row-2-eq" id="catActionRow">
+          <button id="btnPublishCatalog" class="btn-purple" style="grid-column: 1 / -1;" onclick="publishCatalogEntry()">🚀 Rilis ke Game (1-Klik)</button>
+        </div>
+
+        <button class="btn-secondary btn-sm" style="width:100%;" onclick="fetchCatalogList()">🔄 Lihat Semua Konten Terpasang</button>
+
+        <div id="catAlert" class="alert"></div>
+
+        <div id="catListBox" class="output-box">
+          <div class="output-summary">Katalog Aktif di catalog.json:</div>
+          <div id="catListItems" class="ban-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) -->
+    <section id="screen-gift-online" class="screen">
+      <div class="card card-gift">
+        <h2>🎁 Kirim Hadiah Online</h2>
+        <p class="card-desc">Kirim Gold, Kas Rp, atau Item/Potion/Skill langsung ke akun pembeli via <b>gifts.json</b>.</p>
+
+        <div class="field">
+          <label>ID Akun Pembeli</label>
+          <input type="text" id="ogAccountId" class="mono" placeholder="Contoh: ALTA-TN7XK9" oninput="this.value = this.value.toUpperCase().trim()" />
+        </div>
+
+        <div class="row-2-eq">
+          <div class="field">
+            <label>Gold ALTA</label>
+            <input type="number" id="ogGold" min="0" step="1" value="0" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>Uang Rp</label>
+            <input type="number" id="ogRp" min="0" step="1000" value="0" placeholder="0" oninput="updateOgRpPreview()" />
+          </div>
+        </div>
+        <div id="ogRpPreview" class="hint" style="margin-top:-8px;">Preview Kas: Rp 0</div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Pilih Item / Potion / Skill</label>
+            <select id="ogItemSelect" onchange="toggleOgCustomItem()"></select>
+          </div>
+          <div class="field">
+            <label>Jumlah</label>
+            <input type="number" id="ogItemQty" min="1" step="1" value="1" />
+          </div>
+        </div>
+
+        <div id="ogCustomItemField" class="field hidden">
+          <label>ID / Nama Persis Item Custom</label>
+          <input type="text" id="ogCustomItemName" placeholder="Contoh: POTION_NAGA_MERAH" />
+        </div>
+
+        <button id="btnSendOnlineGift" class="btn-gold" onclick="sendOnlineGift()">🎁 Kirim Hadiah Sekarang (1-Klik)</button>
+        <button class="btn-secondary btn-sm" style="width:100%;" onclick="fetchOnlineGifts()">🔄 Cek Riwayat Kiriman Online</button>
+
+        <div id="ogAlert" class="alert"></div>
+
+        <div id="ogListBox" class="output-box">
+          <div class="output-summary">Daftar Hadiah di gifts.json:</div>
+          <div id="ogListItems" class="ban-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 4: TARIK ASET CHEATER -->
     <section id="screen-seize-online" class="screen">
       <div class="card card-danger">
         <h2>⚖️ Tarik Aset Cheater</h2>
-        <p class="card-desc">Sita Gold, Kas Rp, atau Item milik cheater langsung via <b>seizures.json</b> (tersegel ECDSA P-256).</p>
+        <p class="card-desc">Sita Gold, Kas Rp, atau Item/Potion/Skill milik cheater langsung via <b>seizures.json</b>.</p>
 
         <div class="field">
           <label>ID Akun Target (Cheater)</label>
@@ -652,16 +878,8 @@
 
           <div class="row-2">
             <div class="field">
-              <label>Item Ditarik</label>
-              <select id="seizeItemSelect" onchange="toggleSeizeCustomItem()">
-                <option value="NONE">Tidak Ada Item</option>
-                <option value="KUPON_EMAS">Serpihan Kupon Emas</option>
-                <option value="SCROLL_PETIR">Sihir Scroll - Badai Petir</option>
-                <option value="POIN_WARISAN">Poin Warisan</option>
-                <option value="SLOT_MOBIL">+Slot Parkir Mobil Showroom</option>
-                <option value="SLOT_MOTOR">+Slot Parkir Motor Showroom</option>
-                <option value="CUSTOM">Custom (Ketik Nama Item)</option>
-              </select>
+              <label>Item / Skill Ditarik</label>
+              <select id="seizeItemSelect" onchange="toggleSeizeCustomItem()"></select>
             </div>
             <div class="field">
               <label>
@@ -676,8 +894,8 @@
           </div>
 
           <div id="seizeCustomItemField" class="field hidden">
-            <label>Nama Persis Item Custom</label>
-            <input type="text" id="seizeCustomItemName" placeholder="Contoh: Scroll Naga Api" />
+            <label>ID / Nama Persis Item Custom</label>
+            <input type="text" id="seizeCustomItemName" placeholder="Contoh: POTION_NAGA_MERAH" />
           </div>
         </div>
 
@@ -708,66 +926,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) -->
-    <section id="screen-gift-online" class="screen">
-      <div class="card card-gift">
-        <h2>🎁 Kirim Hadiah Online</h2>
-        <p class="card-desc">Kirim Gold, Kas Rp, atau Item langsung ke akun pembeli via <b>gifts.json</b> (tersegel ECDSA P-256).</p>
-
-        <div class="field">
-          <label>ID Akun Pembeli</label>
-          <input type="text" id="ogAccountId" class="mono" placeholder="Contoh: ALTA-TN7XK9" oninput="this.value = this.value.toUpperCase().trim()" />
-        </div>
-
-        <div class="row-2-eq">
-          <div class="field">
-            <label>Gold ALTA</label>
-            <input type="number" id="ogGold" min="0" step="1" value="0" placeholder="0" />
-          </div>
-          <div class="field">
-            <label>Uang Rp</label>
-            <input type="number" id="ogRp" min="0" step="1000" value="0" placeholder="0" oninput="updateOgRpPreview()" />
-          </div>
-        </div>
-        <div id="ogRpPreview" class="hint" style="margin-top:-8px;">Preview Kas: Rp 0</div>
-
-        <div class="row-2">
-          <div class="field">
-            <label>Pilih Item</label>
-            <select id="ogItemSelect" onchange="toggleOgCustomItem()">
-              <option value="NONE">Tidak Ada Item</option>
-              <option value="KUPON_EMAS">Serpihan Kupon Emas</option>
-              <option value="SCROLL_PETIR">Sihir Scroll - Badai Petir</option>
-              <option value="POIN_WARISAN">Poin Warisan</option>
-              <option value="SLOT_MOBIL">+Slot Parkir Mobil Showroom</option>
-              <option value="SLOT_MOTOR">+Slot Parkir Motor Showroom</option>
-              <option value="CUSTOM">Custom (Ketik Nama Item)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Jumlah</label>
-            <input type="number" id="ogItemQty" min="1" step="1" value="1" />
-          </div>
-        </div>
-
-        <div id="ogCustomItemField" class="field hidden">
-          <label>Nama Persis Item Custom</label>
-          <input type="text" id="ogCustomItemName" placeholder="Contoh: Scroll Naga Api" />
-        </div>
-
-        <button id="btnSendOnlineGift" class="btn-gold" onclick="sendOnlineGift()">🎁 Kirim Hadiah Sekarang (1-Klik)</button>
-        <button class="btn-secondary btn-sm" style="width:100%;" onclick="fetchOnlineGifts()">🔄 Cek Riwayat Kiriman Online</button>
-
-        <div id="ogAlert" class="alert"></div>
-
-        <div id="ogListBox" class="output-box">
-          <div class="output-summary">Daftar Hadiah di gifts.json:</div>
-          <div id="ogListItems" class="ban-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- LAYAR 4: KUNCI AKUN OFFLINE (ECDSA MANUAL) -->
+    <!-- LAYAR 5: KUNCI AKUN OFFLINE (ECDSA MANUAL) -->
     <section id="screen-lock-offline" class="screen">
       <div class="card card-danger">
         <h2>🛡️ Kunci Akun Offline</h2>
@@ -831,7 +990,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 5: VOUCHER HADIAH OFFLINE -->
+    <!-- LAYAR 6: VOUCHER HADIAH OFFLINE -->
     <section id="screen-gift-offline" class="screen">
       <div class="card">
         <h2>🎟️ Voucher Hadiah Offline</h2>
@@ -856,16 +1015,8 @@
 
         <div class="row-2">
           <div class="field">
-            <label>Pilih Item</label>
-            <select id="giftItemSelect" onchange="toggleCustomItemInput()">
-              <option value="NONE">Tidak Ada Item</option>
-              <option value="KUPON_EMAS">Serpihan Kupon Emas</option>
-              <option value="SCROLL_PETIR">Sihir Scroll - Badai Petir</option>
-              <option value="POIN_WARISAN">Poin Warisan</option>
-              <option value="SLOT_MOBIL">+Slot Parkir Mobil Showroom</option>
-              <option value="SLOT_MOTOR">+Slot Parkir Motor Showroom</option>
-              <option value="CUSTOM">Custom (Ketik Nama Item)</option>
-            </select>
+            <label>Pilih Item / Potion / Skill</label>
+            <select id="giftItemSelect" onchange="toggleCustomItemInput()"></select>
           </div>
           <div class="field">
             <label>Jumlah</label>
@@ -874,8 +1025,8 @@
         </div>
 
         <div id="customItemField" class="field hidden">
-          <label>Nama Persis Item Custom</label>
-          <input type="text" id="giftCustomItemName" placeholder="Contoh: Scroll Naga Api" />
+          <label>ID / Nama Persis Item Custom</label>
+          <input type="text" id="giftCustomItemName" placeholder="Contoh: POTION_NAGA_MERAH" />
         </div>
 
         <div class="field">
@@ -898,7 +1049,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 6: PENGATURAN TOKEN GITHUB & MASTER KEYPAIR -->
+    <!-- LAYAR 7: PENGATURAN TOKEN GITHUB & MASTER KEYPAIR -->
     <section id="screen-settings" class="screen">
       <div class="card">
         <h2>⚙️ Pengaturan GitHub Token</h2>
@@ -929,7 +1080,7 @@
           <h2>🔑 Master Keypair ECDSA</h2>
           <span id="keyStatusBadge" class="badge badge-warn">Belum Ada</span>
         </div>
-        <p class="card-desc">Kunci pribadi untuk menandatangani hadiah, penyitaan &amp; kode kontrol.</p>
+        <p class="card-desc">Kunci pribadi untuk menandatangani katalog, hadiah, penyitaan &amp; kode kontrol.</p>
 
         <div class="row-2-eq">
           <button class="btn-secondary btn-sm" style="width:100%;" onclick="exportBackupKeypair()">Ekspor Backup</button>
@@ -964,8 +1115,19 @@
     const GH_CONFIG_KEY = "ALTA_ADMIN_GH_BANLIST_CFG_V1";
     const KNOWN_GAME_PUBKEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKsNkeGYgcsJDVZ1vFiTtofHhYZMFtoBjqp9Zbc+EGJ7cp/u/hGfw1JUqa+8xH0avqI3/+nZ09pF1EikHAvU5w==";
 
+    const BASE_ITEMS = [
+      { value: "NONE", label: "Tidak Ada Item" },
+      { value: "KUPON_EMAS", label: "Serpihan Kupon Emas" },
+      { value: "SCROLL_PETIR", label: "Sihir Scroll - Badai Petir" },
+      { value: "POIN_WARISAN", label: "Poin Warisan" },
+      { value: "SLOT_MOBIL", label: "+Slot Parkir Mobil Showroom" },
+      { value: "SLOT_MOTOR", label: "+Slot Parkir Motor Showroom" }
+    ];
+
     let activePrivateKey = null;
     let activePublicKeySpkiB64 = "";
+    let cachedCatalogItems = [];
+    let isEditingCatalog = false;
 
     /* === NAVIGASI MENU POJOK KANAN ATAS === */
     function toggleNavMenu() {
@@ -1089,6 +1251,45 @@
       return parts.length > 0 ? parts.join(" ") : "0 Menit";
     }
 
+    /* === SINKRONISASI DROPDOWN ITEM === */
+    function populateItemDropdowns() {
+      const selectIds = ["ogItemSelect", "seizeItemSelect", "giftItemSelect"];
+      for (const selId of selectIds) {
+        const sel = document.getElementById(selId);
+        if (!sel) continue;
+        const prevVal = sel.value;
+        sel.innerHTML = "";
+
+        for (const base of BASE_ITEMS) {
+          const opt = document.createElement("option");
+          opt.value = base.value;
+          opt.textContent = base.label;
+          sel.appendChild(opt);
+        }
+
+        if (cachedCatalogItems.length > 0) {
+          const grp = document.createElement("optgroup");
+          grp.label = "📦 Katalog Custom Admin";
+          for (const item of cachedCatalogItems) {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            opt.textContent = `${item.icon || "📦"} [${item.category}] ${item.name}`;
+            grp.appendChild(opt);
+          }
+          sel.appendChild(grp);
+        }
+
+        const customOpt = document.createElement("option");
+        customOpt.value = "CUSTOM";
+        customOpt.textContent = "Custom (Ketik ID / Nama Item)";
+        sel.appendChild(customOpt);
+
+        if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
+          sel.value = prevVal;
+        }
+      }
+    }
+
     /* === PENGATURAN GITHUB === */
     function updateGithubBadge(hasToken) {
       const badge = document.getElementById("headerOnlineBadge");
@@ -1113,6 +1314,9 @@
         if (cfg.repo) document.getElementById("ghRepo").value = cfg.repo;
         if (cfg.token) document.getElementById("ghTokenInput").value = cfg.token;
         updateGithubBadge(Boolean(cfg.token));
+        if (cfg.token) {
+          fetchCatalogList(true);
+        }
       } catch (_) {
         updateGithubBadge(false);
       }
@@ -1126,6 +1330,7 @@
       updateGithubBadge(Boolean(token));
       if (token) {
         showAlert("settingsGhAlert", `Tersimpan! Terhubung ke ${owner}/${repo}.`);
+        fetchCatalogList(true);
       } else {
         showAlert("settingsGhAlert", "Token kosong — tempel GitHub Token terlebih dahulu.", true);
       }
@@ -1139,6 +1344,375 @@
         throw new Error("GitHub Token belum diisi. Buka Menu pojok kanan atas → Token & Master Key.");
       }
       return { owner, repo, token };
+    }
+
+    /* === LAYAR 2: KATALOG ITEM / POTION / SKILL === */
+    function setCatIcon(emoji) {
+      document.getElementById("catIcon").value = emoji;
+    }
+
+    function onCatalogCategoryChange() {
+      const cat = document.getElementById("catCategory").value;
+      const iconInput = document.getElementById("catIcon");
+      if (cat === "POTION") {
+        iconInput.value = "🧪";
+        document.getElementById("catEffectType").value = "RESTORE_ENERGY";
+      } else if (cat === "SKILL") {
+        iconInput.value = "⚡";
+        document.getElementById("catEffectType").value = "SKILL_ACTIVE";
+      } else {
+        iconInput.value = "🎒";
+        document.getElementById("catEffectType").value = "NONE";
+      }
+      updateCatalogEffectHints();
+      if (!isEditingCatalog) autoFillCatalogId();
+    }
+
+    function autoFillCatalogId() {
+      if (isEditingCatalog) return;
+      const cat = document.getElementById("catCategory").value;
+      const rawName = document.getElementById("catName").value.trim().toUpperCase();
+      if (!rawName) {
+        document.getElementById("catId").value = "";
+        return;
+      }
+      const slug = rawName.replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      document.getElementById("catId").value = `${cat}_${slug}`;
+    }
+
+    function toggleCatalogShopFields() {
+      const inShop = document.getElementById("catInShop").value === "true";
+      document.getElementById("catShopPriceRow").classList.toggle("hidden", !inShop);
+    }
+
+    function updateCatalogEffectHints() {
+      const eff = document.getElementById("catEffectType").value;
+      const row = document.getElementById("catEffectParamsRow");
+      const valLabel = document.getElementById("catEffectValLabel");
+      const durLabel = document.getElementById("catDurationLabel");
+      const durInput = document.getElementById("catDurationSec");
+
+      if (eff === "NONE") {
+        row.classList.add("hidden");
+        return;
+      }
+      row.classList.remove("hidden");
+
+      if (eff === "RESTORE_ENERGY") {
+        valLabel.textContent = "Pulihkan Energi (%)";
+        durLabel.textContent = "Durasi (0 = Instan)";
+        durInput.value = 0;
+      } else if (eff === "ADD_RP") {
+        valLabel.textContent = "Jumlah Uang Rp";
+        durLabel.textContent = "Durasi (0 = Instan)";
+        durInput.value = 0;
+      } else if (eff === "ADD_GOLD") {
+        valLabel.textContent = "Jumlah Gold ALTA";
+        durLabel.textContent = "Durasi (0 = Instan)";
+        durInput.value = 0;
+      } else if (eff === "BUFF_INCOME" || eff === "BUFF_LUCK") {
+        valLabel.textContent = "Bonus Persentase (%)";
+        durLabel.textContent = "Durasi Buff (Detik)";
+        if (Number(durInput.value) === 0) durInput.value = 300;
+      } else if (eff === "SKILL_ACTIVE") {
+        valLabel.textContent = "Power / Bonus Skill";
+        durLabel.textContent = "Cooldown (Detik)";
+        if (Number(durInput.value) === 0) durInput.value = 60;
+      } else if (eff === "SKILL_PASSIVE") {
+        valLabel.textContent = "Bonus Pasif (%)";
+        durLabel.textContent = "Durasi (0 = Permanen)";
+        durInput.value = 0;
+      }
+    }
+
+    function resetCatalogForm() {
+      isEditingCatalog = false;
+      document.getElementById("catEditBadge").classList.add("hidden");
+      document.getElementById("catId").disabled = false;
+      document.getElementById("catName").value = "";
+      document.getElementById("catId").value = "";
+      document.getElementById("catDescription").value = "";
+      document.getElementById("catActionRow").innerHTML =
+        `<button id="btnPublishCatalog" class="btn-purple" style="grid-column: 1 / -1;" onclick="publishCatalogEntry()">🚀 Rilis ke Game (1-Klik)</button>`;
+    }
+
+    function editCatalogItem(itemId) {
+      const item = cachedCatalogItems.find((x) => x.id === itemId);
+      if (!item) return;
+
+      isEditingCatalog = true;
+      document.getElementById("catEditBadge").classList.remove("hidden");
+      document.getElementById("catCategory").value = item.category || "ITEM";
+      document.getElementById("catRarity").value = item.rarity || "EPIC";
+      document.getElementById("catIcon").value = item.icon || "📦";
+      document.getElementById("catName").value = item.name || "";
+      document.getElementById("catId").value = item.id;
+      document.getElementById("catId").disabled = true;
+      document.getElementById("catInShop").value = item.inShop ? "true" : "false";
+      toggleCatalogShopFields();
+      document.getElementById("catCurrency").value = item.currency || "GOLD";
+      document.getElementById("catPrice").value = item.price || 100;
+      document.getElementById("catEffectType").value = item.effectType || "NONE";
+      updateCatalogEffectHints();
+      document.getElementById("catEffectValue").value = item.effectValue || 0;
+      document.getElementById("catDurationSec").value = item.durationSec || 0;
+      document.getElementById("catDescription").value = item.description || "";
+
+      document.getElementById("catActionRow").innerHTML = `
+        <button id="btnPublishCatalog" class="btn-purple" onclick="publishCatalogEntry()">💾 Simpan Perubahan</button>
+        <button type="button" class="btn-secondary" onclick="resetCatalogForm()">Batal Edit</button>
+      `;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function publishCatalogEntry() {
+      hideAlert("catAlert");
+      const btn = document.getElementById("btnPublishCatalog");
+      const origText = btn ? btn.textContent : "";
+
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        if (!activePrivateKey) {
+          throw new Error("Master Keypair belum aktif. Cek Menu → Token & Master Key.");
+        }
+
+        const category = document.getElementById("catCategory").value;
+        const rarity = document.getElementById("catRarity").value;
+        const icon = document.getElementById("catIcon").value.trim() || "📦";
+        const name = document.getElementById("catName").value.replace(/\|/g, " ").trim();
+        const id = document.getElementById("catId").value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+        const inShop = document.getElementById("catInShop").value === "true";
+        const currency = document.getElementById("catCurrency").value;
+        const price = inShop ? Math.max(1, Math.floor(Number(document.getElementById("catPrice").value) || 1)) : 0;
+        const effectType = document.getElementById("catEffectType").value;
+        const effectValue = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catEffectValue").value) || 0));
+        const durationSec = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catDurationSec").value) || 0));
+        const description = document.getElementById("catDescription").value.trim() || `${name} (${category})`;
+
+        if (!name) throw new Error("Nama Konten wajib diisi.");
+        if (!id) throw new Error("ID Unik Konten wajib diisi.");
+
+        const rawPayload = `CATALOG|${id}|${category}|${name}|${inShop ? 1 : 0}|${currency}|${price}|${effectType}|${effectValue}|${durationSec}`;
+        const sigBuffer = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          activePrivateKey,
+          new TextEncoder().encode(rawPayload)
+        );
+        const sig = bytesToBase64Url(new Uint8Array(sigBuffer));
+
+        const newItem = {
+          id,
+          category,
+          name,
+          icon,
+          rarity,
+          inShop,
+          currency,
+          price,
+          effectType,
+          effectValue,
+          durationSec,
+          description,
+          sig,
+          updatedAt: Date.now()
+        };
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "⏳ Merilis ke Game...";
+        }
+
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/catalog.json`;
+        let sha = null;
+        let catalogData = { version: 1, updatedAt: Date.now(), items: [] };
+
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+
+        if (getRes.ok) {
+          const meta = await getRes.json();
+          sha = meta.sha;
+          try {
+            const parsed = JSON.parse(base64ToUtf8(meta.content));
+            if (parsed && Array.isArray(parsed.items)) {
+              catalogData = parsed;
+            }
+          } catch (_) {}
+        } else if (getRes.status !== 404) {
+          throw new Error(`Gagal mengakses catalog.json (HTTP ${getRes.status}).`);
+        }
+
+        const existingIdx = catalogData.items.findIndex((x) => x.id === id);
+        if (existingIdx >= 0) {
+          catalogData.items[existingIdx] = newItem;
+        } else {
+          catalogData.items.push(newItem);
+        }
+        catalogData.version = (Number(catalogData.version) || 0) + 1;
+        catalogData.updatedAt = Date.now();
+
+        const updatedJson = JSON.stringify(catalogData, null, 2) + "\n";
+        const putBody = {
+          message: `admin: publish ${category.toLowerCase()} ${id}`,
+          content: utf8ToBase64(updatedJson)
+        };
+        if (sha) putBody.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Gagal merilis katalog (HTTP ${putRes.status}).`);
+        }
+
+        cachedCatalogItems = catalogData.items;
+        populateItemDropdowns();
+        renderCatalogList(cachedCatalogItems);
+        resetCatalogForm();
+        showAlert("catAlert", `🚀 SUKSES! ${icon} ${name} (${id}) resmi terpasang di catalog.json!`);
+      } catch (err) {
+        showAlert("catAlert", err.message, true);
+      } finally {
+        const currentBtn = document.getElementById("btnPublishCatalog");
+        if (currentBtn) {
+          currentBtn.disabled = false;
+          if (origText) currentBtn.textContent = origText;
+        }
+      }
+    }
+
+    function renderCatalogList(items) {
+      const box = document.getElementById("catListBox");
+      const list = document.getElementById("catListItems");
+      box.classList.add("show");
+      list.innerHTML = "";
+
+      if (!items || items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint-muted";
+        empty.textContent = "Belum ada Item / Potion / Skill kustom di catalog.json.";
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "ban-item";
+
+        const meta = document.createElement("div");
+        meta.className = "ban-meta";
+
+        const idEl = document.createElement("div");
+        idEl.className = "ban-id";
+        idEl.textContent = `${item.icon || "📦"} ${item.name} [${item.category}]`;
+
+        const priceInfo = item.inShop
+          ? `Toko: ${Number(item.price).toLocaleString("id-ID")} ${item.currency}`
+          : "Eksklusif Admin";
+
+        const subEl = document.createElement("div");
+        subEl.className = "ban-sub";
+        subEl.textContent = `ID: ${item.id} • ${item.rarity} • ${priceInfo}`;
+
+        meta.appendChild(idEl);
+        meta.appendChild(subEl);
+
+        const btnGrp = document.createElement("div");
+        btnGrp.className = "btn-group-sm";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-secondary btn-sm";
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => editCatalogItem(item.id);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-danger btn-sm";
+        delBtn.textContent = "Hapus";
+        delBtn.onclick = () => deleteCatalogItem(item.id);
+
+        btnGrp.appendChild(editBtn);
+        btnGrp.appendChild(delBtn);
+
+        row.appendChild(meta);
+        row.appendChild(btnGrp);
+        list.appendChild(row);
+      }
+    }
+
+    async function deleteCatalogItem(itemId) {
+      if (!confirm(`Hapus ${itemId} dari catalog.json?`)) return;
+      hideAlert("catAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/catalog.json`;
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!getRes.ok) throw new Error(`Gagal membaca catalog.json (HTTP ${getRes.status}).`);
+        const meta = await getRes.json();
+        const catalogData = JSON.parse(base64ToUtf8(meta.content)) || { version: 1, items: [] };
+
+        catalogData.items = (catalogData.items || []).filter((x) => x.id !== itemId);
+        catalogData.version = (Number(catalogData.version) || 0) + 1;
+        catalogData.updatedAt = Date.now();
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `admin: remove catalog item ${itemId}`,
+            content: utf8ToBase64(JSON.stringify(catalogData, null, 2) + "\n"),
+            sha: meta.sha
+          })
+        });
+        if (!putRes.ok) throw new Error(`Gagal menghapus konten (HTTP ${putRes.status}).`);
+
+        cachedCatalogItems = catalogData.items;
+        populateItemDropdowns();
+        renderCatalogList(cachedCatalogItems);
+        showAlert("catAlert", `Konten ${itemId} berhasil dihapus dari catalog.json.`);
+      } catch (err) {
+        showAlert("catAlert", err.message, true);
+      }
+    }
+
+    async function fetchCatalogList(silent = false) {
+      if (!silent) hideAlert("catAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/catalog.json?t=${Date.now()}`;
+        const res = await fetch(apiUrl, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        let items = [];
+        if (res.ok) {
+          const meta = await res.json();
+          const parsed = JSON.parse(base64ToUtf8(meta.content));
+          if (parsed && Array.isArray(parsed.items)) {
+            items = parsed.items;
+          }
+        } else if (res.status !== 404) {
+          throw new Error(`Gagal memuat catalog.json (HTTP ${res.status}).`);
+        }
+        cachedCatalogItems = items;
+        populateItemDropdowns();
+        if (!silent) renderCatalogList(cachedCatalogItems);
+      } catch (err) {
+        if (!silent) showAlert("catAlert", err.message, true);
+      }
     }
 
     /* === LAYAR 1: KUNCI AKUN ONLINE === */
@@ -1333,7 +1907,240 @@
       }
     }
 
-    /* === LAYAR 2: TARIK ASET CHEATER === */
+    /* === LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) === */
+    function updateOgRpPreview() {
+      const val = Math.max(0, Math.floor(Number(document.getElementById("ogRp").value) || 0));
+      document.getElementById("ogRpPreview").textContent = "Preview Kas: Rp " + val.toLocaleString("id-ID");
+    }
+
+    function toggleOgCustomItem() {
+      const sel = document.getElementById("ogItemSelect").value;
+      document.getElementById("ogCustomItemField").classList.toggle("hidden", sel !== "CUSTOM");
+    }
+
+    async function sendOnlineGift() {
+      hideAlert("ogAlert");
+      const btn = document.getElementById("btnSendOnlineGift");
+      const origText = btn.textContent;
+
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        if (!activePrivateKey) {
+          throw new Error("Master Keypair belum aktif. Cek Menu → Token & Master Key.");
+        }
+
+        const idAkun = document.getElementById("ogAccountId").value.trim().toUpperCase();
+        if (!idAkun) throw new Error("ID Akun Pembeli wajib diisi.");
+
+        const gold = Math.max(0, Math.floor(Number(document.getElementById("ogGold").value) || 0));
+        const rp = Math.max(0, Math.floor(Number(document.getElementById("ogRp").value) || 0));
+        const itemSelect = document.getElementById("ogItemSelect").value;
+        const rawQty = Math.max(1, Math.floor(Number(document.getElementById("ogItemQty").value) || 1));
+
+        let itemCode = itemSelect;
+        if (itemSelect === "CUSTOM") {
+          itemCode = document.getElementById("ogCustomItemName").value.replace(/\|/g, " ").trim();
+          if (!itemCode) throw new Error("Nama item custom tidak boleh kosong.");
+        }
+
+        const hasItem = itemCode !== "NONE" && rawQty > 0;
+        if (gold <= 0 && rp <= 0 && !hasItem) {
+          throw new Error("Isi minimal satu hadiah (Gold, Uang Rp, atau Item).");
+        }
+
+        const itemQty = hasItem ? rawQty : 0;
+        const nonce = randomNonce(6);
+        const rawPayload = `${idAkun}|${nonce}|${gold}|${rp}|${itemCode}|${itemQty}`;
+
+        const sigBuffer = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          activePrivateKey,
+          new TextEncoder().encode(rawPayload)
+        );
+        const sig = bytesToBase64Url(new Uint8Array(sigBuffer));
+
+        btn.disabled = true;
+        btn.textContent = "⏳ Mengirim Hadiah...";
+
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json`;
+        let sha = null;
+        let currentGifts = {};
+
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+
+        if (getRes.ok) {
+          const meta = await getRes.json();
+          sha = meta.sha;
+          try { currentGifts = JSON.parse(base64ToUtf8(meta.content)) || {}; } catch (_) { currentGifts = {}; }
+        } else if (getRes.status !== 404) {
+          throw new Error(`Gagal mengakses gifts.json (HTTP ${getRes.status}).`);
+        }
+
+        if (!Array.isArray(currentGifts[idAkun])) {
+          currentGifts[idAkun] = [];
+        }
+        currentGifts[idAkun].push({
+          nonce,
+          gold,
+          rp,
+          itemCode,
+          itemQty,
+          sig,
+          createdAt: Date.now()
+        });
+
+        const updatedJson = JSON.stringify(currentGifts, null, 2) + "\n";
+        const putBody = {
+          message: `admin: send gift to ${idAkun} (${nonce})`,
+          content: utf8ToBase64(updatedJson)
+        };
+        if (sha) putBody.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Gagal mengirim hadiah (HTTP ${putRes.status}).`);
+        }
+
+        const parts = [];
+        if (gold > 0) parts.push(`+${gold.toLocaleString("id-ID")} Gold`);
+        if (rp > 0) parts.push(`+Rp ${rp.toLocaleString("id-ID")}`);
+        if (hasItem) parts.push(`+${itemQty}x ${itemCode}`);
+
+        showAlert("ogAlert", `🎁 TERKIRIM! Hadiah (${parts.join(", ")}) untuk ${idAkun} sudah masuk ke gifts.json.`);
+        renderOnlineGiftsMap(currentGifts);
+      } catch (err) {
+        showAlert("ogAlert", err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    function renderOnlineGiftsMap(giftsMap) {
+      const box = document.getElementById("ogListBox");
+      const list = document.getElementById("ogListItems");
+      const entries = Object.entries(giftsMap || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+
+      box.classList.add("show");
+      list.innerHTML = "";
+
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint-muted";
+        empty.textContent = "Belum ada antrean hadiah di gifts.json.";
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const [accId, items] of entries) {
+        for (const g of items) {
+          const row = document.createElement("div");
+          row.className = "ban-item";
+
+          const meta = document.createElement("div");
+          meta.className = "ban-meta";
+
+          const idEl = document.createElement("div");
+          idEl.className = "ban-id";
+          idEl.textContent = `${accId} • #${g.nonce}`;
+
+          const parts = [];
+          if (g.gold > 0) parts.push(`+${Number(g.gold).toLocaleString("id-ID")} Gold`);
+          if (g.rp > 0) parts.push(`+Rp ${Number(g.rp).toLocaleString("id-ID")}`);
+          if (g.itemQty > 0 && g.itemCode !== "NONE") parts.push(`+${g.itemQty}x ${g.itemCode}`);
+
+          const subEl = document.createElement("div");
+          subEl.className = "ban-sub";
+          subEl.textContent = parts.join(", ") || "Paket Hadiah";
+
+          meta.appendChild(idEl);
+          meta.appendChild(subEl);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-danger btn-sm";
+          delBtn.textContent = "Hapus";
+          delBtn.onclick = () => deleteOnlineGiftEntry(accId, g.nonce);
+
+          row.appendChild(meta);
+          row.appendChild(delBtn);
+          list.appendChild(row);
+        }
+      }
+    }
+
+    async function deleteOnlineGiftEntry(accId, nonce) {
+      hideAlert("ogAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json`;
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!getRes.ok) throw new Error(`Gagal membaca gifts.json (HTTP ${getRes.status}).`);
+        const meta = await getRes.json();
+        const currentGifts = JSON.parse(base64ToUtf8(meta.content)) || {};
+
+        if (Array.isArray(currentGifts[accId])) {
+          currentGifts[accId] = currentGifts[accId].filter((item) => item.nonce !== nonce);
+          if (currentGifts[accId].length === 0) delete currentGifts[accId];
+        }
+
+        const updatedJson = JSON.stringify(currentGifts, null, 2) + "\n";
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `admin: remove gift ${accId} (${nonce})`,
+            content: utf8ToBase64(updatedJson),
+            sha: meta.sha
+          })
+        });
+        if (!putRes.ok) throw new Error(`Gagal menghapus entri (HTTP ${putRes.status}).`);
+        renderOnlineGiftsMap(currentGifts);
+        showAlert("ogAlert", `Entri hadiah #${nonce} (${accId}) dihapus dari gifts.json.`);
+      } catch (err) {
+        showAlert("ogAlert", err.message, true);
+      }
+    }
+
+    async function fetchOnlineGifts() {
+      hideAlert("ogAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json?t=${Date.now()}`;
+        const res = await fetch(apiUrl, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        let giftsMap = {};
+        if (res.ok) {
+          const meta = await res.json();
+          giftsMap = JSON.parse(base64ToUtf8(meta.content)) || {};
+        } else if (res.status !== 404) {
+          throw new Error(`Gagal memuat gifts.json (HTTP ${res.status}).`);
+        }
+        renderOnlineGiftsMap(giftsMap);
+      } catch (err) {
+        showAlert("ogAlert", err.message, true);
+      }
+    }
+
+    /* === LAYAR 4: TARIK ASET CHEATER === */
     function toggleSeizeTypeUI() {
       const type = document.getElementById("seizeTypeSelect").value;
       document.getElementById("seizeDeductFields").classList.toggle("hidden", type !== "DEDUCT");
@@ -1652,240 +2459,7 @@
       }
     }
 
-    /* === LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) === */
-    function updateOgRpPreview() {
-      const val = Math.max(0, Math.floor(Number(document.getElementById("ogRp").value) || 0));
-      document.getElementById("ogRpPreview").textContent = "Preview Kas: Rp " + val.toLocaleString("id-ID");
-    }
-
-    function toggleOgCustomItem() {
-      const sel = document.getElementById("ogItemSelect").value;
-      document.getElementById("ogCustomItemField").classList.toggle("hidden", sel !== "CUSTOM");
-    }
-
-    async function sendOnlineGift() {
-      hideAlert("ogAlert");
-      const btn = document.getElementById("btnSendOnlineGift");
-      const origText = btn.textContent;
-
-      try {
-        const { owner, repo, token } = getGithubCreds();
-        if (!activePrivateKey) {
-          throw new Error("Master Keypair belum aktif. Cek Menu → Token & Master Key.");
-        }
-
-        const idAkun = document.getElementById("ogAccountId").value.trim().toUpperCase();
-        if (!idAkun) throw new Error("ID Akun Pembeli wajib diisi.");
-
-        const gold = Math.max(0, Math.floor(Number(document.getElementById("ogGold").value) || 0));
-        const rp = Math.max(0, Math.floor(Number(document.getElementById("ogRp").value) || 0));
-        const itemSelect = document.getElementById("ogItemSelect").value;
-        const rawQty = Math.max(1, Math.floor(Number(document.getElementById("ogItemQty").value) || 1));
-
-        let itemCode = itemSelect;
-        if (itemSelect === "CUSTOM") {
-          itemCode = document.getElementById("ogCustomItemName").value.replace(/\|/g, " ").trim();
-          if (!itemCode) throw new Error("Nama item custom tidak boleh kosong.");
-        }
-
-        const hasItem = itemCode !== "NONE" && rawQty > 0;
-        if (gold <= 0 && rp <= 0 && !hasItem) {
-          throw new Error("Isi minimal satu hadiah (Gold, Uang Rp, atau Item).");
-        }
-
-        const itemQty = hasItem ? rawQty : 0;
-        const nonce = randomNonce(6);
-        const rawPayload = `${idAkun}|${nonce}|${gold}|${rp}|${itemCode}|${itemQty}`;
-
-        const sigBuffer = await crypto.subtle.sign(
-          { name: "ECDSA", hash: "SHA-256" },
-          activePrivateKey,
-          new TextEncoder().encode(rawPayload)
-        );
-        const sig = bytesToBase64Url(new Uint8Array(sigBuffer));
-
-        btn.disabled = true;
-        btn.textContent = "⏳ Mengirim Hadiah...";
-
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json`;
-        let sha = null;
-        let currentGifts = {};
-
-        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
-          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
-        });
-
-        if (getRes.ok) {
-          const meta = await getRes.json();
-          sha = meta.sha;
-          try { currentGifts = JSON.parse(base64ToUtf8(meta.content)) || {}; } catch (_) { currentGifts = {}; }
-        } else if (getRes.status !== 404) {
-          throw new Error(`Gagal mengakses gifts.json (HTTP ${getRes.status}).`);
-        }
-
-        if (!Array.isArray(currentGifts[idAkun])) {
-          currentGifts[idAkun] = [];
-        }
-        currentGifts[idAkun].push({
-          nonce,
-          gold,
-          rp,
-          itemCode,
-          itemQty,
-          sig,
-          createdAt: Date.now()
-        });
-
-        const updatedJson = JSON.stringify(currentGifts, null, 2) + "\n";
-        const putBody = {
-          message: `admin: send gift to ${idAkun} (${nonce})`,
-          content: utf8ToBase64(updatedJson)
-        };
-        if (sha) putBody.sha = sha;
-
-        const putRes = await fetch(apiUrl, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(putBody)
-        });
-
-        if (!putRes.ok) {
-          const errData = await putRes.json().catch(() => ({}));
-          throw new Error(errData.message || `Gagal mengirim hadiah (HTTP ${putRes.status}).`);
-        }
-
-        const parts = [];
-        if (gold > 0) parts.push(`+${gold.toLocaleString("id-ID")} Gold`);
-        if (rp > 0) parts.push(`+Rp ${rp.toLocaleString("id-ID")}`);
-        if (hasItem) parts.push(`+${itemQty}x ${itemCode}`);
-
-        showAlert("ogAlert", `🎁 TERKIRIM! Hadiah (${parts.join(", ")}) untuk ${idAkun} sudah masuk ke gifts.json.`);
-        renderOnlineGiftsMap(currentGifts);
-      } catch (err) {
-        showAlert("ogAlert", err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
-      }
-    }
-
-    function renderOnlineGiftsMap(giftsMap) {
-      const box = document.getElementById("ogListBox");
-      const list = document.getElementById("ogListItems");
-      const entries = Object.entries(giftsMap || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
-
-      box.classList.add("show");
-      list.innerHTML = "";
-
-      if (entries.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "hint-muted";
-        empty.textContent = "Belum ada antrean hadiah di gifts.json.";
-        list.appendChild(empty);
-        return;
-      }
-
-      for (const [accId, items] of entries) {
-        for (const g of items) {
-          const row = document.createElement("div");
-          row.className = "ban-item";
-
-          const meta = document.createElement("div");
-          meta.className = "ban-meta";
-
-          const idEl = document.createElement("div");
-          idEl.className = "ban-id";
-          idEl.textContent = `${accId} • #${g.nonce}`;
-
-          const parts = [];
-          if (g.gold > 0) parts.push(`+${Number(g.gold).toLocaleString("id-ID")} Gold`);
-          if (g.rp > 0) parts.push(`+Rp ${Number(g.rp).toLocaleString("id-ID")}`);
-          if (g.itemQty > 0 && g.itemCode !== "NONE") parts.push(`+${g.itemQty}x ${g.itemCode}`);
-
-          const subEl = document.createElement("div");
-          subEl.className = "ban-sub";
-          subEl.textContent = parts.join(", ") || "Paket Hadiah";
-
-          meta.appendChild(idEl);
-          meta.appendChild(subEl);
-
-          const delBtn = document.createElement("button");
-          delBtn.className = "btn-danger btn-sm";
-          delBtn.textContent = "Hapus";
-          delBtn.onclick = () => deleteOnlineGiftEntry(accId, g.nonce);
-
-          row.appendChild(meta);
-          row.appendChild(delBtn);
-          list.appendChild(row);
-        }
-      }
-    }
-
-    async function deleteOnlineGiftEntry(accId, nonce) {
-      hideAlert("ogAlert");
-      try {
-        const { owner, repo, token } = getGithubCreds();
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json`;
-        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
-          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
-        });
-        if (!getRes.ok) throw new Error(`Gagal membaca gifts.json (HTTP ${getRes.status}).`);
-        const meta = await getRes.json();
-        const currentGifts = JSON.parse(base64ToUtf8(meta.content)) || {};
-
-        if (Array.isArray(currentGifts[accId])) {
-          currentGifts[accId] = currentGifts[accId].filter((item) => item.nonce !== nonce);
-          if (currentGifts[accId].length === 0) delete currentGifts[accId];
-        }
-
-        const updatedJson = JSON.stringify(currentGifts, null, 2) + "\n";
-        const putRes = await fetch(apiUrl, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            message: `admin: remove gift ${accId} (${nonce})`,
-            content: utf8ToBase64(updatedJson),
-            sha: meta.sha
-          })
-        });
-        if (!putRes.ok) throw new Error(`Gagal menghapus entri (HTTP ${putRes.status}).`);
-        renderOnlineGiftsMap(currentGifts);
-        showAlert("ogAlert", `Entri hadiah #${nonce} (${accId}) dihapus dari gifts.json.`);
-      } catch (err) {
-        showAlert("ogAlert", err.message, true);
-      }
-    }
-
-    async function fetchOnlineGifts() {
-      hideAlert("ogAlert");
-      try {
-        const { owner, repo, token } = getGithubCreds();
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/gifts.json?t=${Date.now()}`;
-        const res = await fetch(apiUrl, {
-          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
-        });
-        let giftsMap = {};
-        if (res.ok) {
-          const meta = await res.json();
-          giftsMap = JSON.parse(base64ToUtf8(meta.content)) || {};
-        } else if (res.status !== 404) {
-          throw new Error(`Gagal memuat gifts.json (HTTP ${res.status}).`);
-        }
-        renderOnlineGiftsMap(giftsMap);
-      } catch (err) {
-        showAlert("ogAlert", err.message, true);
-      }
-    }
-
-    /* === LAYAR 4 & 5: MODE OFFLINE === */
+    /* === LAYAR 5 & 6: MODE OFFLINE === */
     async function signRawPayload(rawPayload) {
       if (!activePrivateKey) {
         throw new Error("Master Keypair belum aktif. Buka Menu → Token & Master Key.");
@@ -2020,7 +2594,7 @@
       }
     }
 
-    /* === LAYAR 6: MASTER KEYPAIR === */
+    /* === LAYAR 7: MASTER KEYPAIR === */
     function findPrivateJwk(node, depth = 0) {
       if (!node || depth > 5) return null;
       if (typeof node === "string") {
@@ -2164,6 +2738,7 @@
       }
     }
 
+    populateItemDropdowns();
     refreshNonce("giftNonce");
     refreshNonce("lockNonce");
     updateRpPreview();
@@ -2175,8 +2750,10 @@
     updateRemoteFormUI();
     toggleSeizeTypeUI();
     toggleSeizeWipeBoxes();
+    toggleCatalogShopFields();
+    updateCatalogEffectHints();
     loadSavedKeypair();
     loadGithubConfig();
   </script>
 </body>
-</html>
+    </html>
