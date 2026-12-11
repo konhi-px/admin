@@ -17,6 +17,7 @@
       --ok: #22c55e;
       --err: #ef4444;
       --warn: #f59e0b;
+      --blue: #38bdf8;
     }
 
     * {
@@ -126,6 +127,10 @@
       border-color: rgba(239, 68, 68, 0.35);
     }
 
+    .card-online {
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
     .card h2 {
       font-size: 17px;
       font-weight: 700;
@@ -180,6 +185,12 @@
     .row-2 {
       display: grid;
       grid-template-columns: 1.4fr 0.8fr;
+      gap: 10px;
+    }
+
+    .row-2-eq {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
@@ -264,6 +275,12 @@
       background: #ffc654;
     }
 
+    .btn-blue {
+      background: var(--blue);
+      color: #08121a;
+      width: 100%;
+    }
+
     .btn-danger {
       background: var(--err);
       color: #fff;
@@ -346,7 +363,7 @@
 
   <main class="container">
     <section class="hero">
-      <div class="subtitle">Alat Offline Pribadi &bull; Web Crypto API &bull; ECDSA P-256 &bull; SHA-256</div>
+      <div class="subtitle">Alat Offline &amp; Online Pribadi &bull; Web Crypto API &bull; ECDSA P-256 &bull; SHA-256</div>
       <h1>Generator Voucher &amp; Kontrol Akun ALTA</h1>
       <div class="status-line">
         <span>Status Keypair:</span>
@@ -448,14 +465,14 @@
       </div>
     </section>
 
-    <!-- 03. KONTROL STATUS AKUN (KUNCI / BUKA KUNCI) -->
+    <!-- 03. KONTROL STATUS AKUN (KODE OFFLINE) -->
     <section class="card card-danger">
-      <h2>03. Kontrol Status Akun (Kunci / Buka Kunci)</h2>
-      <p class="card-desc">Cetak kode ECDSA untuk membekukan akun player sementara, permanen, atau membuka kunci akun.</p>
+      <h2>03. Kontrol Status Akun (Kode Offline)</h2>
+      <p class="card-desc">Cetak kode ECDSA untuk membekukan akun player sementara, permanen, atau membuka kunci akun (dikirim ke player).</p>
 
       <div class="field">
         <label>ID Akun Target</label>
-        <input type="text" id="lockAccountId" class="mono" placeholder="Contoh: ALTA-RN55FU" oninput="this.value = this.value.toUpperCase().trim()" />
+        <input type="text" id="lockAccountId" class="mono" placeholder="Contoh: ALTA-TN7XK9" oninput="this.value = this.value.toUpperCase().trim()" />
       </div>
 
       <div class="field">
@@ -499,7 +516,7 @@
         </div>
       </div>
 
-      <button id="btnGenerateLock" class="btn-danger" onclick="generateLockCode()">Generate Kode Kontrol Akun</button>
+      <button id="btnGenerateLock" class="btn-danger" onclick="generateLockCode()">Generate Kode Kunci Sementara</button>
 
       <div id="lockAlert" class="alert"></div>
 
@@ -509,10 +526,89 @@
         <button class="btn-gold" onclick="copyText('lockCodeOutput', 'Kode kontrol akun berhasil disalin!')">Salin Kode Kontrol</button>
       </div>
     </section>
+
+    <!-- 04. KONTROL ONLINE (BANLIST.JSON GITHUB) -->
+    <section class="card card-online">
+      <h2>04. Kontrol Online (banlist.json GitHub)</h2>
+      <p class="card-desc">Buat kode JSON siap tempel untuk file <b>banlist.json</b> di GitHub (otomatis mengunci/membebaskan akun player saat online tanpa perlu kirim kode ke player).</p>
+
+      <div class="field">
+        <label>ID Akun Target</label>
+        <input type="text" id="onlineAccountId" class="mono" placeholder="Contoh: ALTA-TN7XK9" oninput="this.value = this.value.toUpperCase().trim()" />
+      </div>
+
+      <div class="field">
+        <label>Tindakan Online</label>
+        <select id="onlineModeSelect" onchange="updateOnlineFormUI()">
+          <option value="TEMP">Kunci Sementara (Berbatas Waktu)</option>
+          <option value="PERM">Kunci Permanen (Online)</option>
+          <option value="UNLOCK">Buka Kunci Online (Bebaskan)</option>
+        </select>
+      </div>
+
+      <div id="onlineDurationField" class="field">
+        <label>Durasi Kunci Sementara</label>
+        <div class="row-3">
+          <div class="sub-field">
+            <span class="sub-label">Menit</span>
+            <input type="number" id="onlineMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateOnlineDurationPreview()" />
+          </div>
+          <div class="sub-field">
+            <span class="sub-label">Jam</span>
+            <input type="number" id="onlineHours" min="0" step="1" value="1" placeholder="0" oninput="updateOnlineDurationPreview()" />
+          </div>
+          <div class="sub-field">
+            <span class="sub-label">Hari</span>
+            <input type="number" id="onlineDays" min="0" step="1" value="0" placeholder="0" oninput="updateOnlineDurationPreview()" />
+          </div>
+        </div>
+        <div id="onlineDurationPreview" class="hint">Total: 1 Jam (60 Menit)</div>
+      </div>
+
+      <div id="onlineReasonField" class="field">
+        <label>Alasan / Pesan ke Player</label>
+        <input type="text" id="onlineReasonInput" value="Akun dibekukan sementara oleh Admin ALTA." placeholder="Masukkan alasan kunci..." />
+      </div>
+
+      <button id="btnGenerateOnline" class="btn-danger" onclick="generateOnlineBanlistCode()">Generate Kode Online Sementara</button>
+
+      <div id="onlineAlert" class="alert"></div>
+
+      <div id="onlineOutputBox" class="output-box">
+        <div id="onlineSummary" class="output-summary"></div>
+        <textarea id="onlineCodeOutput" class="mono" rows="8" readonly></textarea>
+        <button class="btn-gold" onclick="copyText('onlineCodeOutput', 'Kode JSON banlist berhasil disalin! Tempel ke file banlist.json di GitHub.')">Salin Kode banlist.json</button>
+      </div>
+
+      <button class="btn-secondary" onclick="toggleGithubAutoBox()">⚡ Auto-Kirim ke GitHub (1-Klik Opsional)</button>
+
+      <div id="githubAutoBox" class="field hidden">
+        <div class="row-2-eq">
+          <div class="field">
+            <label>Owner GitHub</label>
+            <input type="text" id="ghOwner" class="mono" value="konhi-px" />
+          </div>
+          <div class="field">
+            <label>Repo Game</label>
+            <input type="text" id="ghRepo" class="mono" value="Update-game-alta" />
+          </div>
+        </div>
+        <div class="field">
+          <label>GitHub Token (Tersimpan Lokal di HP)</label>
+          <input type="password" id="ghTokenInput" class="mono" placeholder="github_pat_... atau ghp_..." />
+          <div class="hint-muted">Opsional: isi token jika ingin tombol di bawah langsung memperbarui banlist.json tanpa membuka GitHub.</div>
+        </div>
+        <div class="row-2-eq">
+          <button class="btn-secondary" onclick="saveGithubConfig()">Simpan Token</button>
+          <button class="btn-blue" onclick="pushOnlineBanlistToGithub()">Kirim ke GitHub</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
     const STORAGE_KEY = "ALTA_ADMIN_ECDSA_MASTER_V1";
+    const GH_CONFIG_KEY = "ALTA_ADMIN_GH_BANLIST_CFG_V1";
     const KNOWN_GAME_PUBKEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKsNkeGYgcsJDVZ1vFiTtofHhYZMFtoBjqp9Zbc+EGJ7cp/u/hGfw1JUqa+8xH0avqI3/+nZ09pF1EikHAvU5w==";
 
     let activePrivateKey = null;
@@ -540,6 +636,20 @@
         binary += String.fromCharCode(bytes[i]);
       }
       return btoa(binary);
+    }
+
+    function utf8ToBase64(str) {
+      return bytesToBase64(new TextEncoder().encode(str));
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = (b64 || "").replace(/\s+/g, "");
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
     }
 
     function bytesToBase64Url(bytes) {
@@ -889,6 +999,22 @@
       }
     }
 
+    function getDurationFromIds(minId, hourId, dayId) {
+      const mins = Math.max(0, Math.floor(Number(document.getElementById(minId).value) || 0));
+      const hours = Math.max(0, Math.floor(Number(document.getElementById(hourId).value) || 0));
+      const days = Math.max(0, Math.floor(Number(document.getElementById(dayId).value) || 0));
+      const totalMinutes = (days * 1440) + (hours * 60) + mins;
+      return { mins, hours, days, totalMinutes };
+    }
+
+    function formatDurationText(days, hours, mins) {
+      const parts = [];
+      if (days > 0) parts.push(`${days} Hari`);
+      if (hours > 0) parts.push(`${hours} Jam`);
+      if (mins > 0) parts.push(`${mins} Menit`);
+      return parts.length > 0 ? parts.join(" ") : "0 Menit";
+    }
+
     function updateLockFormUI() {
       const mode = document.getElementById("lockModeSelect").value;
       const durField = document.getElementById("lockDurationField");
@@ -913,24 +1039,8 @@
       }
     }
 
-    function getLockDurationData() {
-      const mins = Math.max(0, Math.floor(Number(document.getElementById("lockMinutes").value) || 0));
-      const hours = Math.max(0, Math.floor(Number(document.getElementById("lockHours").value) || 0));
-      const days = Math.max(0, Math.floor(Number(document.getElementById("lockDays").value) || 0));
-      const totalMinutes = (days * 1440) + (hours * 60) + mins;
-      return { mins, hours, days, totalMinutes };
-    }
-
-    function formatDurationText(days, hours, mins) {
-      const parts = [];
-      if (days > 0) parts.push(`${days} Hari`);
-      if (hours > 0) parts.push(`${hours} Jam`);
-      if (mins > 0) parts.push(`${mins} Menit`);
-      return parts.length > 0 ? parts.join(" ") : "0 Menit";
-    }
-
     function updateDurationPreview() {
-      const { mins, hours, days, totalMinutes } = getLockDurationData();
+      const { mins, hours, days, totalMinutes } = getDurationFromIds("lockMinutes", "lockHours", "lockDays");
       const readable = formatDurationText(days, hours, mins);
       document.getElementById("durationPreview").textContent =
         `Total: ${readable} (${totalMinutes.toLocaleString("id-ID")} Menit)`;
@@ -945,7 +1055,7 @@
         }
 
         const lockMode = document.getElementById("lockModeSelect").value;
-        const { mins, hours, days, totalMinutes } = getLockDurationData();
+        const { mins, hours, days, totalMinutes } = getDurationFromIds("lockMinutes", "lockHours", "lockDays");
 
         if (lockMode === "TEMP" && totalMinutes <= 0) {
           throw new Error("Isi durasi kunci minimal 1 Menit, Jam, atau Hari.");
@@ -984,12 +1094,222 @@
       }
     }
 
+    /* === SECTION 04: KONTROL ONLINE BANLIST.JSON === */
+    function updateOnlineFormUI() {
+      const mode = document.getElementById("onlineModeSelect").value;
+      const durField = document.getElementById("onlineDurationField");
+      const reasonField = document.getElementById("onlineReasonField");
+      const btn = document.getElementById("btnGenerateOnline");
+
+      if (mode === "TEMP") {
+        durField.classList.remove("hidden");
+        reasonField.classList.remove("hidden");
+        btn.className = "btn-danger";
+        btn.textContent = "Generate Kode Online Sementara";
+      } else if (mode === "PERM") {
+        durField.classList.add("hidden");
+        reasonField.classList.remove("hidden");
+        btn.className = "btn-danger";
+        btn.textContent = "Generate Kode Online Permanen";
+      } else {
+        durField.classList.add("hidden");
+        reasonField.classList.add("hidden");
+        btn.className = "btn-gold";
+        btn.textContent = "Generate Kode Buka Kunci Online";
+      }
+    }
+
+    function updateOnlineDurationPreview() {
+      const { mins, hours, days, totalMinutes } = getDurationFromIds("onlineMinutes", "onlineHours", "onlineDays");
+      const readable = formatDurationText(days, hours, mins);
+      document.getElementById("onlineDurationPreview").textContent =
+        `Total: ${readable} (${totalMinutes.toLocaleString("id-ID")} Menit)`;
+    }
+
+    function buildOnlinePayloadObject() {
+      const idAkun = document.getElementById("onlineAccountId").value.trim().toUpperCase();
+      const mode = document.getElementById("onlineModeSelect").value;
+
+      if (mode === "UNLOCK") {
+        return {
+          idAkun,
+          mode,
+          desc: idAkun ? `BUKA KUNCI ONLINE (${idAkun})` : "BUKA KUNCI ONLINE (Kosongkan banlist.json)",
+          payloadObj: {}
+        };
+      }
+
+      if (!idAkun) {
+        throw new Error("ID Akun Target wajib diisi.");
+      }
+
+      const reason = document.getElementById("onlineReasonInput").value.trim() || "Akun dibekukan oleh Admin ALTA.";
+      const now = Date.now();
+
+      if (mode === "PERM") {
+        return {
+          idAkun,
+          mode,
+          desc: "KUNCI ONLINE PERMANEN",
+          payloadObj: {
+            [idAkun]: {
+              locked: true,
+              permanent: true,
+              until: 0,
+              reason,
+              updatedAt: now
+            }
+          }
+        };
+      }
+
+      const { mins, hours, days, totalMinutes } = getDurationFromIds("onlineMinutes", "onlineHours", "onlineDays");
+      if (totalMinutes <= 0) {
+        throw new Error("Isi durasi kunci minimal 1 Menit, Jam, atau Hari.");
+      }
+
+      return {
+        idAkun,
+        mode,
+        desc: `KUNCI ONLINE SEMENTARA (${formatDurationText(days, hours, mins)} / ${totalMinutes.toLocaleString("id-ID")} menit)`,
+        payloadObj: {
+          [idAkun]: {
+            locked: true,
+            permanent: false,
+            until: now + (totalMinutes * 60000),
+            reason,
+            updatedAt: now
+          }
+        }
+      };
+    }
+
+    function generateOnlineBanlistCode() {
+      hideAlert("onlineAlert");
+      try {
+        const { idAkun, mode, desc, payloadObj } = buildOnlinePayloadObject();
+        const jsonText = JSON.stringify(payloadObj, null, 2);
+
+        document.getElementById("onlineSummary").textContent =
+          mode === "UNLOCK"
+            ? `Aksi: ${desc} — Tempel ke banlist.json`
+            : `Target: ${idAkun} | Aksi: ${desc}`;
+        document.getElementById("onlineCodeOutput").value = jsonText;
+        document.getElementById("onlineOutputBox").classList.add("show");
+      } catch (err) {
+        showAlert("onlineAlert", err.message, true);
+      }
+    }
+
+    function toggleGithubAutoBox() {
+      document.getElementById("githubAutoBox").classList.toggle("hidden");
+    }
+
+    function loadGithubConfig() {
+      try {
+        const raw = localStorage.getItem(GH_CONFIG_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.owner) document.getElementById("ghOwner").value = cfg.owner;
+        if (cfg.repo) document.getElementById("ghRepo").value = cfg.repo;
+        if (cfg.token) document.getElementById("ghTokenInput").value = cfg.token;
+      } catch (_) {}
+    }
+
+    function saveGithubConfig() {
+      const owner = document.getElementById("ghOwner").value.trim() || "konhi-px";
+      const repo = document.getElementById("ghRepo").value.trim() || "Update-game-alta";
+      const token = document.getElementById("ghTokenInput").value.trim();
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ owner, repo, token }));
+      showAlert("onlineAlert", "Pengaturan GitHub & Token tersimpan lokal di HP.");
+    }
+
+    async function pushOnlineBanlistToGithub() {
+      hideAlert("onlineAlert");
+      try {
+        const owner = document.getElementById("ghOwner").value.trim() || "konhi-px";
+        const repo = document.getElementById("ghRepo").value.trim() || "Update-game-alta";
+        const token = document.getElementById("ghTokenInput").value.trim();
+        if (!token) {
+          throw new Error("Isi GitHub Token terlebih dahulu untuk memakai tombol Kirim ke GitHub.");
+        }
+
+        const { idAkun, mode, payloadObj } = buildOnlinePayloadObject();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/banlist.json`;
+
+        let sha = null;
+        let currentMap = {};
+
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+
+        if (getRes.ok) {
+          const meta = await getRes.json();
+          sha = meta.sha;
+          try {
+            currentMap = JSON.parse(base64ToUtf8(meta.content)) || {};
+          } catch (_) {
+            currentMap = {};
+          }
+        } else if (getRes.status !== 404) {
+          throw new Error(`Gagal mengakses banlist.json di GitHub (HTTP ${getRes.status}).`);
+        }
+
+        if (mode === "UNLOCK") {
+          if (idAkun && currentMap[idAkun]) {
+            delete currentMap[idAkun];
+          } else {
+            currentMap = {};
+          }
+        } else {
+          currentMap[idAkun] = payloadObj[idAkun];
+        }
+
+        const updatedJson = JSON.stringify(currentMap, null, 2) + "\n";
+        const putBody = {
+          message: mode === "UNLOCK"
+            ? `admin: unlock ${idAkun || "all"}`
+            : `admin: lock ${idAkun} (${mode})`,
+          content: utf8ToBase64(updatedJson)
+        };
+        if (sha) putBody.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Gagal memperbarui banlist.json (HTTP ${putRes.status}).`);
+        }
+
+        document.getElementById("onlineCodeOutput").value = updatedJson.trim();
+        document.getElementById("onlineOutputBox").classList.add("show");
+        showAlert("onlineAlert", `Sukses! banlist.json di ${owner}/${repo} berhasil diperbarui secara online.`);
+      } catch (err) {
+        showAlert("onlineAlert", err.message, true);
+      }
+    }
+
     refreshNonce("giftNonce");
     refreshNonce("lockNonce");
     updateRpPreview();
     updateDurationPreview();
+    updateOnlineDurationPreview();
     updateLockFormUI();
+    updateOnlineFormUI();
     loadSavedKeypair();
+    loadGithubConfig();
   </script>
 </body>
-  </html>
+</html>
