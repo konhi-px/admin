@@ -100,7 +100,6 @@
       color: var(--gold);
     }
 
-    /* OVERLAY & DROPDOWN MENU POJOK KANAN ATAS */
     .nav-backdrop {
       position: fixed;
       inset: 0;
@@ -126,7 +125,7 @@
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
       display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .nav-drawer.show {
@@ -146,7 +145,7 @@
       background: transparent;
       border: 1px solid transparent;
       border-radius: 11px;
-      padding: 11px 12px;
+      padding: 10px 12px;
       color: var(--text);
       font-size: 13.5px;
       font-weight: 600;
@@ -175,7 +174,6 @@
       margin: 4px 6px;
     }
 
-    /* AREA LAYAR TUNGGAL */
     .container {
       max-width: 540px;
       margin: 0 auto;
@@ -211,7 +209,7 @@
     }
 
     .card-danger {
-      border-color: rgba(239, 68, 68, 0.38);
+      border-color: rgba(239, 68, 68, 0.42);
     }
 
     .card h2 {
@@ -241,6 +239,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+    }
+
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fca5a5;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    .check-inline input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--err);
+      cursor: pointer;
     }
 
     input, select, textarea {
@@ -253,11 +271,15 @@
       font-size: 14px;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, opacity 0.2s;
     }
 
     input:focus, select:focus, textarea:focus {
       border-color: var(--gold);
+    }
+
+    input:disabled {
+      opacity: 0.45;
     }
 
     textarea.mono, input.mono {
@@ -495,13 +517,15 @@
     <button id="menuTriggerBtn" class="menu-btn" onclick="toggleNavMenu()">☰ Menu</button>
   </header>
 
-  <!-- BACKDROP & MENU POJOK KANAN ATAS -->
+  <!-- MENU POJOK KANAN ATAS -->
   <div id="navBackdrop" class="nav-backdrop" onclick="closeNavMenu()"></div>
   <nav id="navDrawer" class="nav-drawer" aria-label="Menu Fitur Admin">
     <div class="nav-section-label">Kontrol Online (1-Klik)</div>
     <button class="nav-item active" data-target="screen-lock-online" onclick="switchScreen('screen-lock-online')">
       <span>🔒 Kunci Akun Online</span>
-      <span>•</span>
+    </button>
+    <button class="nav-item" data-target="screen-seize-online" onclick="switchScreen('screen-seize-online')">
+      <span>⚖️ Tarik Aset Cheater</span>
     </button>
     <button class="nav-item" data-target="screen-gift-online" onclick="switchScreen('screen-gift-online')">
       <span>🎁 Kirim Hadiah Online</span>
@@ -524,7 +548,7 @@
   </nav>
 
   <main class="container">
-    <!-- LAYAR 1: KUNCI AKUN ONLINE (DEFAULT) -->
+    <!-- LAYAR 1: KUNCI AKUN ONLINE -->
     <section id="screen-lock-online" class="screen active">
       <div class="card card-online">
         <h2>🔒 Kunci Akun Online</h2>
@@ -583,7 +607,108 @@
       </div>
     </section>
 
-    <!-- LAYAR 2: KIRIM HADIAH ONLINE (1-KLIK) -->
+    <!-- LAYAR 2: TARIK ASET CHEATER (ONLINE 1-KLIK & KODE OFFLINE) -->
+    <section id="screen-seize-online" class="screen">
+      <div class="card card-danger">
+        <h2>⚖️ Tarik Aset Cheater</h2>
+        <p class="card-desc">Sita Gold, Kas Rp, atau Item milik cheater langsung via <b>seizures.json</b> (tersegel ECDSA P-256).</p>
+
+        <div class="field">
+          <label>ID Akun Target (Cheater)</label>
+          <input type="text" id="seizeAccountId" class="mono" placeholder="Contoh: ALTA-TN7XK9" oninput="this.value = this.value.toUpperCase().trim()" />
+        </div>
+
+        <div class="field">
+          <label>Tindakan Penyitaan</label>
+          <select id="seizeTypeSelect" onchange="toggleSeizeTypeUI()">
+            <option value="DEDUCT">Tarik / Potong Aset Tertentu</option>
+            <option value="WIPE_ALL">Kuras Habis Semua Aset (Gold, Rp &amp; Item = 0)</option>
+          </select>
+        </div>
+
+        <div id="seizeDeductFields" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="field">
+            <label>
+              <span>Gold ALTA Ditarik</span>
+              <span class="check-inline">
+                <input type="checkbox" id="seizeWipeGold" onchange="toggleSeizeWipeBoxes()" />
+                Kuras Habis (0)
+              </span>
+            </label>
+            <input type="number" id="seizeGold" min="0" step="1" value="0" placeholder="0" />
+          </div>
+
+          <div class="field">
+            <label>
+              <span>Uang Rp Ditarik</span>
+              <span class="check-inline">
+                <input type="checkbox" id="seizeWipeRp" onchange="toggleSeizeWipeBoxes()" />
+                Kuras Habis (0)
+              </span>
+            </label>
+            <input type="number" id="seizeRp" min="0" step="1000" value="0" placeholder="0" oninput="updateSeizeRpPreview()" />
+            <div id="seizeRpPreview" class="hint">Potong Kas: Rp 0</div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Item Ditarik</label>
+              <select id="seizeItemSelect" onchange="toggleSeizeCustomItem()">
+                <option value="NONE">Tidak Ada Item</option>
+                <option value="KUPON_EMAS">Serpihan Kupon Emas</option>
+                <option value="SCROLL_PETIR">Sihir Scroll - Badai Petir</option>
+                <option value="POIN_WARISAN">Poin Warisan</option>
+                <option value="SLOT_MOBIL">+Slot Parkir Mobil Showroom</option>
+                <option value="SLOT_MOTOR">+Slot Parkir Motor Showroom</option>
+                <option value="CUSTOM">Custom (Ketik Nama Item)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>
+                <span>Jumlah</span>
+                <span class="check-inline">
+                  <input type="checkbox" id="seizeWipeItem" onchange="toggleSeizeWipeBoxes()" />
+                  Semua
+                </span>
+              </label>
+              <input type="number" id="seizeItemQty" min="1" step="1" value="1" />
+            </div>
+          </div>
+
+          <div id="seizeCustomItemField" class="field hidden">
+            <label>Nama Persis Item Custom</label>
+            <input type="text" id="seizeCustomItemName" placeholder="Contoh: Scroll Naga Api" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Alasan Penyitaan (Muncul di Layar User)</label>
+          <input type="text" id="seizeReasonInput" value="Pelanggaran sistem / terdeteksi cheat." placeholder="Masukkan alasan..." />
+        </div>
+
+        <button id="btnSendOnlineSeize" class="btn-danger" onclick="sendOnlineSeize()">⚖️ Tarik Aset Sekarang (1-Klik)</button>
+
+        <div class="row-2-eq">
+          <button class="btn-secondary btn-sm" style="width:100%;" onclick="fetchOnlineSeizures()">🔄 Riwayat Penyitaan</button>
+          <button class="btn-secondary btn-sm" style="width:100%;" onclick="generateOfflineSeizeCode()">🛡️ Kode Sita Offline</button>
+        </div>
+
+        <div id="seizeAlert" class="alert"></div>
+
+        <div id="seizeOfflineBox" class="output-box">
+          <div id="seizeOfflineSummary" class="output-summary"></div>
+          <textarea id="seizeOfflineOutput" class="mono" rows="3" readonly></textarea>
+          <button class="btn-gold btn-sm" style="width:100%;" onclick="copyText('seizeOfflineOutput', 'Kode penyitaan offline berhasil disalin!')">Salin Kode Sita Offline</button>
+        </div>
+
+        <div id="seizeListBox" class="output-box">
+          <div class="output-summary">Antrean Penyitaan di seizures.json:</div>
+          <div id="seizeListItems" class="ban-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) -->
     <section id="screen-gift-online" class="screen">
       <div class="card card-gift">
         <h2>🎁 Kirim Hadiah Online</h2>
@@ -642,7 +767,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 3: KUNCI AKUN OFFLINE (ECDSA MANUAL) -->
+    <!-- LAYAR 4: KUNCI AKUN OFFLINE (ECDSA MANUAL) -->
     <section id="screen-lock-offline" class="screen">
       <div class="card card-danger">
         <h2>🛡️ Kunci Akun Offline</h2>
@@ -706,7 +831,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 4: VOUCHER HADIAH OFFLINE -->
+    <!-- LAYAR 5: VOUCHER HADIAH OFFLINE -->
     <section id="screen-gift-offline" class="screen">
       <div class="card">
         <h2>🎟️ Voucher Hadiah Offline</h2>
@@ -773,7 +898,7 @@
       </div>
     </section>
 
-    <!-- LAYAR 5: PENGATURAN TOKEN GITHUB & MASTER KEYPAIR -->
+    <!-- LAYAR 6: PENGATURAN TOKEN GITHUB & MASTER KEYPAIR -->
     <section id="screen-settings" class="screen">
       <div class="card">
         <h2>⚙️ Pengaturan GitHub Token</h2>
@@ -804,7 +929,7 @@
           <h2>🔑 Master Keypair ECDSA</h2>
           <span id="keyStatusBadge" class="badge badge-warn">Belum Ada</span>
         </div>
-        <p class="card-desc">Kunci pribadi untuk menandatangani hadiah &amp; kode kontrol.</p>
+        <p class="card-desc">Kunci pribadi untuk menandatangani hadiah, penyitaan &amp; kode kontrol.</p>
 
         <div class="row-2-eq">
           <button class="btn-secondary btn-sm" style="width:100%;" onclick="exportBackupKeypair()">Ekspor Backup</button>
@@ -847,8 +972,7 @@
       const drawer = document.getElementById("navDrawer");
       const backdrop = document.getElementById("navBackdrop");
       const btn = document.getElementById("menuTriggerBtn");
-      const isOpen = drawer.classList.contains("show");
-      if (isOpen) {
+      if (drawer.classList.contains("show")) {
         closeNavMenu();
       } else {
         drawer.classList.add("show");
@@ -869,8 +993,7 @@
       if (target) target.classList.add("active");
 
       document.querySelectorAll(".nav-item").forEach((btn) => {
-        const isMatch = btn.getAttribute("data-target") === screenId;
-        btn.classList.toggle("active", isMatch);
+        btn.classList.toggle("active", btn.getAttribute("data-target") === screenId);
       });
 
       closeNavMenu();
@@ -1210,7 +1333,326 @@
       }
     }
 
-    /* === LAYAR 2: KIRIM HADIAH ONLINE (1-KLIK) === */
+    /* === LAYAR 2: TARIK ASET CHEATER === */
+    function toggleSeizeTypeUI() {
+      const type = document.getElementById("seizeTypeSelect").value;
+      document.getElementById("seizeDeductFields").classList.toggle("hidden", type !== "DEDUCT");
+    }
+
+    function toggleSeizeCustomItem() {
+      const sel = document.getElementById("seizeItemSelect").value;
+      document.getElementById("seizeCustomItemField").classList.toggle("hidden", sel !== "CUSTOM");
+    }
+
+    function updateSeizeRpPreview() {
+      const wipeRp = document.getElementById("seizeWipeRp").checked;
+      if (wipeRp) {
+        document.getElementById("seizeRpPreview").textContent = "Potong Kas: KURAS HABIS (Rp 0)";
+        return;
+      }
+      const val = Math.max(0, Math.floor(Number(document.getElementById("seizeRp").value) || 0));
+      document.getElementById("seizeRpPreview").textContent = "Potong Kas: Rp " + val.toLocaleString("id-ID");
+    }
+
+    function toggleSeizeWipeBoxes() {
+      const wipeGold = document.getElementById("seizeWipeGold").checked;
+      const wipeRp = document.getElementById("seizeWipeRp").checked;
+      const wipeItem = document.getElementById("seizeWipeItem").checked;
+
+      document.getElementById("seizeGold").disabled = wipeGold;
+      document.getElementById("seizeRp").disabled = wipeRp;
+      document.getElementById("seizeItemQty").disabled = wipeItem;
+      updateSeizeRpPreview();
+    }
+
+    async function buildSignedSeizePayload() {
+      if (!activePrivateKey) {
+        throw new Error("Master Keypair belum aktif. Cek Menu → Token & Master Key.");
+      }
+
+      const idAkun = document.getElementById("seizeAccountId").value.trim().toUpperCase();
+      if (!idAkun) throw new Error("ID Akun Target (Cheater) wajib diisi.");
+
+      const mode = document.getElementById("seizeTypeSelect").value;
+      const reason = document.getElementById("seizeReasonInput").value.replace(/\|/g, " ").trim()
+        || "Pelanggaran sistem / terdeteksi cheat.";
+
+      let gold = 0;
+      let rp = 0;
+      let itemCode = "NONE";
+      let itemQty = 0;
+      let summaryParts = [];
+
+      if (mode === "WIPE_ALL") {
+        gold = -1;
+        rp = -1;
+        itemCode = "ALL";
+        itemQty = -1;
+        summaryParts.push("KURAS HABIS SEMUA ASET (Gold, Kas Rp & Item = 0)");
+      } else {
+        const wipeGold = document.getElementById("seizeWipeGold").checked;
+        const wipeRp = document.getElementById("seizeWipeRp").checked;
+        const wipeItem = document.getElementById("seizeWipeItem").checked;
+
+        gold = wipeGold ? -1 : Math.max(0, Math.floor(Number(document.getElementById("seizeGold").value) || 0));
+        rp = wipeRp ? -1 : Math.max(0, Math.floor(Number(document.getElementById("seizeRp").value) || 0));
+
+        const itemSelect = document.getElementById("seizeItemSelect").value;
+        itemCode = itemSelect;
+        if (itemSelect === "CUSTOM") {
+          itemCode = document.getElementById("seizeCustomItemName").value.replace(/\|/g, " ").trim();
+          if (!itemCode) throw new Error("Nama item custom tidak boleh kosong.");
+        }
+
+        if (itemCode !== "NONE") {
+          itemQty = wipeItem ? -1 : Math.max(1, Math.floor(Number(document.getElementById("seizeItemQty").value) || 1));
+        }
+
+        if (gold === 0 && rp === 0 && (itemCode === "NONE" || itemQty === 0)) {
+          throw new Error("Pilih minimal satu aset yang akan ditarik (Gold, Kas Rp, atau Item).");
+        }
+
+        if (gold === -1) summaryParts.push("Kuras Gold (0)");
+        else if (gold > 0) summaryParts.push(`-${gold.toLocaleString("id-ID")} Gold`);
+
+        if (rp === -1) summaryParts.push("Kuras Rp (0)");
+        else if (rp > 0) summaryParts.push(`-Rp ${rp.toLocaleString("id-ID")}`);
+
+        if (itemCode !== "NONE" && itemQty !== 0) {
+          summaryParts.push(itemQty === -1 ? `Kuras Item ${itemCode}` : `-${itemQty}x ${itemCode}`);
+        }
+      }
+
+      const nonce = randomNonce(6);
+      const rawPayload = `SEIZE|${idAkun}|${nonce}|${mode}|${gold}|${rp}|${itemCode}|${itemQty}|${reason}`;
+
+      const sigBuffer = await crypto.subtle.sign(
+        { name: "ECDSA", hash: "SHA-256" },
+        activePrivateKey,
+        new TextEncoder().encode(rawPayload)
+      );
+      const sig = bytesToBase64Url(new Uint8Array(sigBuffer));
+      const offlineCode = `ALTA-${utf8ToBase64Url(rawPayload)}.${sig}`;
+
+      return {
+        idAkun,
+        summaryText: summaryParts.join(", "),
+        offlineCode,
+        entry: {
+          nonce,
+          mode,
+          gold,
+          rp,
+          itemCode,
+          itemQty,
+          reason,
+          sig,
+          createdAt: Date.now()
+        }
+      };
+    }
+
+    async function generateOfflineSeizeCode() {
+      hideAlert("seizeAlert");
+      try {
+        const built = await buildSignedSeizePayload();
+        document.getElementById("seizeOfflineSummary").textContent =
+          `Target: ${built.idAkun} | Sita: ${built.summaryText}`;
+        document.getElementById("seizeOfflineOutput").value = built.offlineCode;
+        document.getElementById("seizeOfflineBox").classList.add("show");
+      } catch (err) {
+        showAlert("seizeAlert", err.message, true);
+      }
+    }
+
+    async function sendOnlineSeize() {
+      hideAlert("seizeAlert");
+      const btn = document.getElementById("btnSendOnlineSeize");
+      const origText = btn.textContent;
+
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const built = await buildSignedSeizePayload();
+
+        btn.disabled = true;
+        btn.textContent = "⏳ Menarik Aset...";
+
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/seizures.json`;
+        let sha = null;
+        let currentMap = {};
+
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+
+        if (getRes.ok) {
+          const meta = await getRes.json();
+          sha = meta.sha;
+          try { currentMap = JSON.parse(base64ToUtf8(meta.content)) || {}; } catch (_) { currentMap = {}; }
+        } else if (getRes.status !== 404) {
+          throw new Error(`Gagal mengakses seizures.json (HTTP ${getRes.status}).`);
+        }
+
+        if (!Array.isArray(currentMap[built.idAkun])) {
+          currentMap[built.idAkun] = [];
+        }
+        currentMap[built.idAkun].push(built.entry);
+
+        const updatedJson = JSON.stringify(currentMap, null, 2) + "\n";
+        const putBody = {
+          message: `admin: seize assets from ${built.idAkun} (${built.entry.nonce})`,
+          content: utf8ToBase64(updatedJson)
+        };
+        if (sha) putBody.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Gagal mengirim penyitaan (HTTP ${putRes.status}).`);
+        }
+
+        showAlert("seizeAlert", `⚖️ BERHASIL! Perintah tarik aset (${built.summaryText}) untuk ${built.idAkun} aktif di seizures.json.`);
+        renderOnlineSeizuresMap(currentMap);
+      } catch (err) {
+        showAlert("seizeAlert", err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    function renderOnlineSeizuresMap(seizeMap) {
+      const box = document.getElementById("seizeListBox");
+      const list = document.getElementById("seizeListItems");
+      const entries = Object.entries(seizeMap || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+
+      box.classList.add("show");
+      list.innerHTML = "";
+
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint-muted";
+        empty.textContent = "Belum ada riwayat perintah penyitaan di seizures.json.";
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const [accId, items] of entries) {
+        for (const s of items) {
+          const row = document.createElement("div");
+          row.className = "ban-item";
+
+          const meta = document.createElement("div");
+          meta.className = "ban-meta";
+
+          const idEl = document.createElement("div");
+          idEl.className = "ban-id";
+          idEl.textContent = `${accId} • #${s.nonce}`;
+
+          let desc = "";
+          if (s.mode === "WIPE_ALL") {
+            desc = "KURAS HABIS SEMUA ASET";
+          } else {
+            const p = [];
+            if (s.gold === -1) p.push("Kuras Gold");
+            else if (s.gold > 0) p.push(`-${Number(s.gold).toLocaleString("id-ID")} Gold`);
+            if (s.rp === -1) p.push("Kuras Rp");
+            else if (s.rp > 0) p.push(`-Rp ${Number(s.rp).toLocaleString("id-ID")}`);
+            if (s.itemCode && s.itemCode !== "NONE" && s.itemQty !== 0) {
+              p.push(s.itemQty === -1 ? `Kuras ${s.itemCode}` : `-${s.itemQty}x ${s.itemCode}`);
+            }
+            desc = p.join(", ") || "Penyitaan Aset";
+          }
+
+          const subEl = document.createElement("div");
+          subEl.className = "ban-sub";
+          subEl.textContent = `${desc} • ${s.reason || "-"}`;
+
+          meta.appendChild(idEl);
+          meta.appendChild(subEl);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-secondary btn-sm";
+          delBtn.textContent = "Hapus";
+          delBtn.onclick = () => deleteOnlineSeizeEntry(accId, s.nonce);
+
+          row.appendChild(meta);
+          row.appendChild(delBtn);
+          list.appendChild(row);
+        }
+      }
+    }
+
+    async function deleteOnlineSeizeEntry(accId, nonce) {
+      hideAlert("seizeAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/seizures.json`;
+        const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!getRes.ok) throw new Error(`Gagal membaca seizures.json (HTTP ${getRes.status}).`);
+        const meta = await getRes.json();
+        const currentMap = JSON.parse(base64ToUtf8(meta.content)) || {};
+
+        if (Array.isArray(currentMap[accId])) {
+          currentMap[accId] = currentMap[accId].filter((item) => item.nonce !== nonce);
+          if (currentMap[accId].length === 0) delete currentMap[accId];
+        }
+
+        const updatedJson = JSON.stringify(currentMap, null, 2) + "\n";
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `admin: remove seizure ${accId} (${nonce})`,
+            content: utf8ToBase64(updatedJson),
+            sha: meta.sha
+          })
+        });
+        if (!putRes.ok) throw new Error(`Gagal menghapus entri (HTTP ${putRes.status}).`);
+        renderOnlineSeizuresMap(currentMap);
+        showAlert("seizeAlert", `Entri penyitaan #${nonce} (${accId}) dihapus.`);
+      } catch (err) {
+        showAlert("seizeAlert", err.message, true);
+      }
+    }
+
+    async function fetchOnlineSeizures() {
+      hideAlert("seizeAlert");
+      try {
+        const { owner, repo, token } = getGithubCreds();
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/seizures.json?t=${Date.now()}`;
+        const res = await fetch(apiUrl, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        let mapObj = {};
+        if (res.ok) {
+          const meta = await res.json();
+          mapObj = JSON.parse(base64ToUtf8(meta.content)) || {};
+        } else if (res.status !== 404) {
+          throw new Error(`Gagal memuat seizures.json (HTTP ${res.status}).`);
+        }
+        renderOnlineSeizuresMap(mapObj);
+      } catch (err) {
+        showAlert("seizeAlert", err.message, true);
+      }
+    }
+
+    /* === LAYAR 3: KIRIM HADIAH ONLINE (1-KLIK) === */
     function updateOgRpPreview() {
       const val = Math.max(0, Math.floor(Number(document.getElementById("ogRp").value) || 0));
       document.getElementById("ogRpPreview").textContent = "Preview Kas: Rp " + val.toLocaleString("id-ID");
@@ -1443,7 +1885,7 @@
       }
     }
 
-    /* === LAYAR 3 & 4: MODE OFFLINE === */
+    /* === LAYAR 4 & 5: MODE OFFLINE === */
     async function signRawPayload(rawPayload) {
       if (!activePrivateKey) {
         throw new Error("Master Keypair belum aktif. Buka Menu → Token & Master Key.");
@@ -1578,7 +2020,7 @@
       }
     }
 
-    /* === LAYAR 5: MASTER KEYPAIR === */
+    /* === LAYAR 6: MASTER KEYPAIR === */
     function findPrivateJwk(node, depth = 0) {
       if (!node || depth > 5) return null;
       if (typeof node === "string") {
@@ -1726,10 +2168,13 @@
     refreshNonce("lockNonce");
     updateRpPreview();
     updateOgRpPreview();
+    updateSeizeRpPreview();
     updateDurationPreview();
     updateRemoteDurationPreview();
     updateLockFormUI();
     updateRemoteFormUI();
+    toggleSeizeTypeUI();
+    toggleSeizeWipeBoxes();
     loadSavedKeypair();
     loadGithubConfig();
   </script>
