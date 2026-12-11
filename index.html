@@ -324,6 +324,12 @@
       gap: 8px;
     }
 
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
     .emoji-bar {
       display: flex;
       flex-wrap: wrap;
@@ -351,6 +357,11 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .row-4 .sub-field {
+      padding: 7px 8px;
     }
 
     .sub-field:focus-within {
@@ -358,10 +369,10 @@
     }
 
     .sub-label {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       color: var(--gold);
     }
 
@@ -369,7 +380,7 @@
       background: transparent;
       border: none;
       padding: 2px 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       border-radius: 0;
     }
@@ -667,7 +678,7 @@
           <h2>📦 Katalog Item / Potion / Skill</h2>
           <span id="catEditBadge" class="badge badge-purple hidden">Mode Edit</span>
         </div>
-        <p class="card-desc">Rilis Item, Potion, atau Skill baru langsung ke <b>catalog.json</b> dengan durasi aktif &amp; cooldown otomatis.</p>
+        <p class="card-desc">Rilis Item, Potion, atau Skill baru langsung ke <b>catalog.json</b> tanpa coding ulang game.</p>
 
         <div class="row-2-eq">
           <div class="field">
@@ -752,22 +763,56 @@
           </select>
         </div>
 
-        <div id="catEffectParamsRow" style="display:flex; flex-direction:column; gap:12px;">
-          <div class="row-2-eq">
-            <div class="field">
-              <label id="catEffectValLabel">Nilai Efek (%)</label>
-              <input type="number" id="catEffectValue" min="0" step="1" value="100" />
-            </div>
-            <div class="field">
-              <label id="catActiveDurLabel">Durasi Aktif (Detik)</label>
-              <input type="number" id="catActiveDurSec" min="0" step="1" value="10" oninput="updateCatalogTimePreview()" />
-            </div>
+        <div id="catEffectParamsRow" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="field">
+            <label id="catEffectValLabel">Bonus HP / Max HP (%)</label>
+            <input type="number" id="catEffectValue" min="0" step="1" value="100" />
           </div>
 
           <div class="field">
-            <label>Cooldown (Detik) — 1 Jam = 3600 | 7 Jam = 25200</label>
-            <input type="number" id="catCooldownSec" min="0" step="1" value="25200" oninput="updateCatalogTimePreview()" />
-            <div id="catTimePreview" class="hint">Aktif: 10 Detik • Cooldown: 7 Jam (25.200 Detik)</div>
+            <label>Durasi Aktif Efek</label>
+            <div class="row-4">
+              <div class="sub-field">
+                <span class="sub-label">Detik</span>
+                <input type="number" id="catActSeconds" min="0" step="1" value="10" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Menit</span>
+                <input type="number" id="catActMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Jam</span>
+                <input type="number" id="catActHours" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Hari</span>
+                <input type="number" id="catActDays" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+            </div>
+            <div id="catActivePreview" class="hint">Durasi Aktif: 10 Detik</div>
+          </div>
+
+          <div class="field">
+            <label>Cooldown (Waktu Tunggu Pakai Ulang)</label>
+            <div class="row-4">
+              <div class="sub-field">
+                <span class="sub-label">Detik</span>
+                <input type="number" id="catCdSeconds" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Menit</span>
+                <input type="number" id="catCdMinutes" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Jam</span>
+                <input type="number" id="catCdHours" min="0" step="1" value="7" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">Hari</span>
+                <input type="number" id="catCdDays" min="0" step="1" value="0" placeholder="0" oninput="updateCatalogTimePreview()" />
+              </div>
+            </div>
+            <div id="catCooldownPreview" class="hint">Cooldown: 7 Jam</div>
           </div>
         </div>
 
@@ -1252,6 +1297,27 @@
       return { mins, hours, days, totalMinutes };
     }
 
+    function getSecondsFrom4Ids(secId, minId, hourId, dayId) {
+      const secs = Math.max(0, Math.floor(Number(document.getElementById(secId).value) || 0));
+      const mins = Math.max(0, Math.floor(Number(document.getElementById(minId).value) || 0));
+      const hours = Math.max(0, Math.floor(Number(document.getElementById(hourId).value) || 0));
+      const days = Math.max(0, Math.floor(Number(document.getElementById(dayId).value) || 0));
+      const totalSeconds = (days * 86400) + (hours * 3600) + (mins * 60) + secs;
+      return { secs, mins, hours, days, totalSeconds };
+    }
+
+    function set4IdsFromSeconds(totalSec, secId, minId, hourId, dayId) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const days = Math.floor(s / 86400);
+      const hours = Math.floor((s % 86400) / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      document.getElementById(secId).value = secs;
+      document.getElementById(minId).value = mins;
+      document.getElementById(hourId).value = hours;
+      document.getElementById(dayId).value = days;
+    }
+
     function formatDurationText(days, hours, mins) {
       const parts = [];
       if (days > 0) parts.push(`${days} Hari`);
@@ -1263,10 +1329,12 @@
     function formatSecondsReadable(sec) {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       if (s === 0) return "0 Detik";
-      const h = Math.floor(s / 3600);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
       const m = Math.floor((s % 3600) / 60);
       const rem = s % 60;
       const parts = [];
+      if (d > 0) parts.push(`${d} Hari`);
       if (h > 0) parts.push(`${h} Jam`);
       if (m > 0) parts.push(`${m} Menit`);
       if (rem > 0) parts.push(`${rem} Detik`);
@@ -1408,10 +1476,12 @@
     }
 
     function updateCatalogTimePreview() {
-      const actSec = Math.max(0, Math.floor(Number(document.getElementById("catActiveDurSec").value) || 0));
-      const cdSec = Math.max(0, Math.floor(Number(document.getElementById("catCooldownSec").value) || 0));
-      document.getElementById("catTimePreview").textContent =
-        `Aktif: ${formatSecondsReadable(actSec)} • Cooldown: ${formatSecondsReadable(cdSec)} (${cdSec.toLocaleString("id-ID")} Detik)`;
+      const act = getSecondsFrom4Ids("catActSeconds", "catActMinutes", "catActHours", "catActDays");
+      const cd = getSecondsFrom4Ids("catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
+      document.getElementById("catActivePreview").textContent =
+        `Durasi Aktif: ${formatSecondsReadable(act.totalSeconds)}`;
+      document.getElementById("catCooldownPreview").textContent =
+        `Cooldown: ${formatSecondsReadable(cd.totalSeconds)}`;
     }
 
     function updateCatalogEffectHints() {
@@ -1446,6 +1516,9 @@
       document.getElementById("catName").value = "";
       document.getElementById("catId").value = "";
       document.getElementById("catDescription").value = "";
+      set4IdsFromSeconds(0, "catActSeconds", "catActMinutes", "catActHours", "catActDays");
+      set4IdsFromSeconds(0, "catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
+      updateCatalogTimePreview();
       document.getElementById("catActionRow").innerHTML =
         `<button id="btnPublishCatalog" class="btn-purple" style="grid-column: 1 / -1;" onclick="publishCatalogEntry()">🚀 Rilis ke Game (1-Klik)</button>`;
     }
@@ -1469,8 +1542,8 @@
       document.getElementById("catEffectType").value = item.effectType || "BUFF_HP";
       updateCatalogEffectHints();
       document.getElementById("catEffectValue").value = item.effectValue || 0;
-      document.getElementById("catActiveDurSec").value = item.activeDurationSec ?? 0;
-      document.getElementById("catCooldownSec").value = item.cooldownSec ?? item.durationSec ?? 0;
+      set4IdsFromSeconds(item.activeDurationSec ?? 0, "catActSeconds", "catActMinutes", "catActHours", "catActDays");
+      set4IdsFromSeconds(item.cooldownSec ?? item.durationSec ?? 0, "catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays");
       updateCatalogTimePreview();
       document.getElementById("catDescription").value = item.description || "";
 
@@ -1502,8 +1575,12 @@
         const price = inShop ? Math.max(1, Math.floor(Number(document.getElementById("catPrice").value) || 1)) : 0;
         const effectType = document.getElementById("catEffectType").value;
         const effectValue = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catEffectValue").value) || 0));
-        const activeDurationSec = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catActiveDurSec").value) || 0));
-        const cooldownSec = effectType === "NONE" ? 0 : Math.max(0, Math.floor(Number(document.getElementById("catCooldownSec").value) || 0));
+        const activeDurationSec = effectType === "NONE"
+          ? 0
+          : getSecondsFrom4Ids("catActSeconds", "catActMinutes", "catActHours", "catActDays").totalSeconds;
+        const cooldownSec = effectType === "NONE"
+          ? 0
+          : getSecondsFrom4Ids("catCdSeconds", "catCdMinutes", "catCdHours", "catCdDays").totalSeconds;
         const description = document.getElementById("catDescription").value.trim() || `${name} (${category})`;
 
         if (!name) throw new Error("Nama Konten wajib diisi.");
@@ -1636,7 +1713,7 @@
         const priceInfo = item.inShop
           ? `${Number(item.price).toLocaleString("id-ID")} ${item.currency}`
           : "Eksklusif Admin";
-        const timingInfo = `Aktif ${item.activeDurationSec || 0}d • CD ${formatSecondsReadable(item.cooldownSec || 0)}`;
+        const timingInfo = `Aktif ${formatSecondsReadable(item.activeDurationSec || 0)} • CD ${formatSecondsReadable(item.cooldownSec || 0)}`;
 
         const subEl = document.createElement("div");
         subEl.className = "ban-sub";
