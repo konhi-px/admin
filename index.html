@@ -529,6 +529,43 @@
       }
     }
 
+    function findPrivateJwk(node, depth = 0) {
+      if (!node || depth > 5) return null;
+      if (typeof node === "string") {
+        const trimmed = node.trim();
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+          try {
+            return findPrivateJwk(JSON.parse(trimmed), depth + 1);
+          } catch (_) {
+            return null;
+          }
+        }
+        return null;
+      }
+      if (typeof node !== "object") return null;
+
+      if (
+        typeof node.d === "string" &&
+        typeof node.x === "string" &&
+        typeof node.y === "string"
+      ) {
+        return {
+          kty: node.kty || "EC",
+          crv: node.crv || "P-256",
+          x: node.x,
+          y: node.y,
+          d: node.d,
+          ext: true
+        };
+      }
+
+      for (const key of Object.keys(node)) {
+        const found = findPrivateJwk(node[key], depth + 1);
+        if (found) return found;
+      }
+      return null;
+    }
+
     function updateKeyStatusUI() {
       const badge = document.getElementById("keyStatusBadge");
       const matchBadge = document.getElementById("keyMatchBadge");
@@ -560,7 +597,11 @@
       }
       try {
         const parsed = JSON.parse(raw);
-        const privJwk = parsed.privateKey || parsed.priv || parsed;
+        const privJwk = findPrivateJwk(parsed);
+        if (!privJwk) {
+          updateKeyStatusUI();
+          return;
+        }
         activePrivateKey = await crypto.subtle.importKey(
           "jwk",
           privJwk,
@@ -568,26 +609,22 @@
           true,
           ["sign"]
         );
-        if (parsed.publicKeySpkiB64) {
-          activePublicKeySpkiB64 = parsed.publicKeySpkiB64;
-        } else {
-          const pubJwk = parsed.publicKey || parsed.pub || {
-            kty: privJwk.kty,
-            crv: privJwk.crv,
-            x: privJwk.x,
-            y: privJwk.y,
-            ext: true
-          };
-          const pubCryptoKey = await crypto.subtle.importKey(
-            "jwk",
-            pubJwk,
-            { name: "ECDSA", namedCurve: "P-256" },
-            true,
-            ["verify"]
-          );
-          const spkiBuf = await crypto.subtle.exportKey("spki", pubCryptoKey);
-          activePublicKeySpkiB64 = bytesToBase64(new Uint8Array(spkiBuf));
-        }
+        const pubJwk = {
+          kty: privJwk.kty || "EC",
+          crv: privJwk.crv || "P-256",
+          x: privJwk.x,
+          y: privJwk.y,
+          ext: true
+        };
+        const pubCryptoKey = await crypto.subtle.importKey(
+          "jwk",
+          pubJwk,
+          { name: "ECDSA", namedCurve: "P-256" },
+          true,
+          ["verify"]
+        );
+        const spkiBuf = await crypto.subtle.exportKey("spki", pubCryptoKey);
+        activePublicKeySpkiB64 = bytesToBase64(new Uint8Array(spkiBuf));
         updateKeyStatusUI();
       } catch (err) {
         console.error("Gagal memuat keypair:", err);
@@ -669,9 +706,9 @@
       }
       try {
         const parsed = JSON.parse(text);
-        const privJwk = parsed.privateKey || parsed.priv || parsed;
-        if (!privJwk || !privJwk.d || !privJwk.x || !privJwk.y) {
-          throw new Error("Format JWK Private Key tidak valid (parameter d/x/y tidak ditemukan).");
+        const privJwk = findPrivateJwk(parsed);
+        if (!privJwk) {
+          throw new Error("Format JWK Private Key tidak valid (parameter d/x/y tidak ditemukan di dalam JSON).");
         }
 
         const privKey = await crypto.subtle.importKey(
@@ -682,7 +719,7 @@
           ["sign"]
         );
 
-        const pubJwk = parsed.publicKey || parsed.pub || {
+        const pubJwk = {
           kty: privJwk.kty || "EC",
           crv: privJwk.crv || "P-256",
           x: privJwk.x,
@@ -881,4 +918,4 @@
     loadSavedKeypair();
   </script>
 </body>
-</html>
+  </html>
