@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEM - ALTA · Panel Live-Ops &amp; Moderasi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #090d16;
+            --bg-surface: #0f1624;
+            --bg-surface-alt: #131c2e;
+            --border-hairline: rgba(148, 163, 184, 0.16);
+            --border-amber: rgba(245, 158, 11, 0.38);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-amber: #f59e0b;
+            --accent-cyan: #22d3ee;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px 20px 48px;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            padding-bottom: 18px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-hairline);
+            flex-wrap: wrap;
+        }
+        .brand {
+            font-size: 1.125rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #fbbf24;
+            white-space: nowrap;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-link {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 2px;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-amber);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid var(--border-hairline);
+            background: var(--bg-surface-alt);
+            color: var(--text-primary);
+            white-space: nowrap;
+            transition: filter 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+        }
+        .btn:hover:not(:disabled) { filter: brightness(1.12); }
+        .btn:active:not(:disabled) { transform: scale(0.99); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary {
+            background: #d97706;
+            border-color: #fbbf24;
+            color: #0b0f19;
+        }
+        .btn-danger {
+            background: rgba(225, 29, 72, 0.18);
+            border-color: rgba(244, 63, 94, 0.6);
+            color: #fecdd3;
+        }
+        .btn-emerald {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(52, 211, 153, 0.55);
+            color: #a7f3d0;
+        }
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-hairline);
+            flex-wrap: wrap;
+        }
+        .panel-title {
+            margin: 0;
+            font-size: 1.0625rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .panel-sub {
+            margin: 2px 0 0;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 840px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+        label.field-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        input[type="text"], input[type="number"], input[type="password"], select, textarea {
+            width: 100%;
+            background: #070b13;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 8px;
+            padding: 9px 12px;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-cyan);
+        }
+        textarea {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 0.78rem;
+            resize: vertical;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            background: rgba(7, 11, 19, 0.65);
+        }
+        .toggle-meta strong {
+            display: block;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+        .toggle-meta span {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        input[type="checkbox"].switch {
+            width: 42px;
+            height: 24px;
+            appearance: none;
+            background: #1e293b;
+            border-radius: 999px;
+            position: relative;
+            cursor: pointer;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            flex-shrink: 0;
+            transition: background 0.15s ease;
+        }
+        input[type="checkbox"].switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            transition: transform 0.15s ease;
+        }
+        input[type="checkbox"].switch:checked {
+            background: #059669;
+            border-color: #34d399;
+        }
+        input[type="checkbox"].switch:checked::after {
+            transform: translateX(18px);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8125rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        .status-text {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .status-ok { color: #34d399; }
+        .status-err { color: #fda4af; }
+        .hidden { display: none !important; }
+        .actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .divider {
+            height: 1px;
+            background: var(--border-hairline);
+            margin: 18px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="topbar">
+            <div class="brand">SISTEM - ALTA · Live-Ops</div>
+            <nav class="nav-links" aria-label="Navigasi Panel Admin">
+                <button type="button" class="nav-link active" onclick="scrollToSection('sec-kv-events')">Event Live</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-kv-shop')">Toko Terbatas</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-release')">Konfigurasi Social</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-moderation')">Moderasi Social Ban</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-lobbies')">Kontrol Lobby</button>
+            </nav>
+            <div class="actions-row">
+                <a href="./index.html" class="btn">Buka Game</a>
+            </div>
+        </header>
+
+        <!-- OTORISASI ADMIN SERVER (BEBAS HARDCODE) -->
+        <section class="panel" id="sec-auth">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Otorisasi Server Live-Ops</h2>
+                    <p class="panel-sub" id="auth-subtitle">Memeriksa status otorisasi server...</p>
+                </div>
+                <span class="mono status-text" id="auth-state-label">Belum Masuk</span>
+            </div>
+
+            <div id="auth-bootstrap-box" class="hidden">
+                <div class="grid-2" style="align-items: end;">
+                    <div>
+                        <label class="field-label" for="inp-bootstrap-pass">Buat Passcode Admin Pertama Kali (Min. 8 Karakter)</label>
+                        <input type="password" id="inp-bootstrap-pass" placeholder="Masukkan passcode admin baru..." autocomplete="new-password">
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" class="btn btn-primary" onclick="bootstrapAdminPasscode()">Tetapkan &amp; Masuk Admin</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="auth-login-box" class="hidden">
+                <div class="grid-2" style="align-items: end;">
+                    <div>
+                        <label class="field-label" for="inp-login-pass">Passcode Admin Server</label>
+                        <input type="password" id="inp-login-pass" placeholder="Masukkan passcode admin..." autocomplete="current-password">
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" class="btn btn-primary" onclick="loginAdmin()">Masuk Sesi Admin</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="auth-active-box" class="hidden actions-row" style="justify-content: space-between;">
+                <span class="status-text status-ok">Sesi Admin aktif di memori browser. Anda dapat mengelola Event Live, Toko Terbatas, Lobby, dan release.json.</span>
+                <button type="button" class="btn" onclick="logoutAdmin()">Keluar Sesi</button>
+            </div>
+
+            <div id="auth-static-box" class="hidden">
+                <div class="grid-2" style="align-items: end;">
+                    <div>
+                        <label class="field-label" for="inp-worker-token">Token / Kunci Otorisasi Admin Live-Ops (Hanya di Memori Browser)</label>
+                        <input type="password" id="inp-worker-token" placeholder="Masukkan token otorisasi admin (min. 6 karakter)..." autocomplete="off">
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" class="btn btn-primary" onclick="unlockStaticAdminSession()">Aktifkan Sesi Admin</button>
+                    </div>
+                </div>
+            </div>
+            <div id="auth-msg" class="status-text" style="margin-top: 10px;"></div>
+        </section>
+
+        <!-- MODUL KV 1: MANAJEMEN EVENT LIVE (event:<id>) -->
+        <section class="panel" id="sec-kv-events">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Manajemen Event Live (Cloudflare Workers KV)</h2>
+                    <p class="panel-sub">Buat, edit, aktif/nonaktifkan, dan hapus event di key <span class="mono">event:&lt;id&gt;</span>.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="refreshKvEvents()">Segarkan Event</button>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="kv-ev-id">ID Event (Otomatis jika kosong)</label>
+                    <input type="text" id="kv-ev-id" class="mono" placeholder="EVT_FESTIVAL_ALTA">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-ev-title">Judul Event</label>
+                    <input type="text" id="kv-ev-title" placeholder="Festival Kilau Menara">
+                </div>
+                <div class="toggle-row" style="margin-top: 18px;">
+                    <div class="toggle-meta">
+                        <strong>Status Aktif</strong>
+                        <span>Tampilkan sebagai Event Aktif</span>
+                    </div>
+                    <input type="checkbox" id="kv-ev-active" class="switch" checked>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-ev-desc">Deskripsi Event</label>
+                    <input type="text" id="kv-ev-desc" placeholder="Tantangan berburu boss lantai 50+ dengan hadiah komunitas.">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-ev-reward">Keterangan Hadiah (Opsional)</label>
+                    <input type="text" id="kv-ev-reward" placeholder="Item Eksklusif &amp; Gelar Musiman">
+                </div>
+            </div>
+
+            <div class="actions-row" style="margin-top: 14px;">
+                <button type="button" class="btn btn-primary" data-kv-admin-btn onclick="saveKvEvent()">Simpan / Publikasikan Event</button>
+                <button type="button" class="btn" onclick="resetKvEventForm()">Bersihkan Form</button>
+            </div>
+            <div id="kv-ev-msg" class="status-text" style="margin-top: 10px;"></div>
+
+            <div class="divider"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Event</th>
+                            <th>Judul</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kv-events-tbody">
+                        <tr><td colspan="4" class="status-text">Memuat daftar event dari Cloudflare Workers...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MODUL KV 2: MANAJEMEN TOKO TERBATAS (shop:item:<id>) -->
+        <section class="panel" id="sec-kv-shop">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Manajemen Toko Terbatas Global (shop:item:&lt;id&gt;)</h2>
+                    <p class="panel-sub">Tambah item baru, atur harga Gold 1:1, restock stok global, atau hapus item.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="refreshKvShopItems()">Segarkan Toko</button>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="kv-shop-id">ID Item</label>
+                    <input type="text" id="kv-shop-id" class="mono" placeholder="POTION_SURYA_LTD">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-name">Nama Item</label>
+                    <input type="text" id="kv-shop-name" placeholder="Elixir Surya Terbatas">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-icon">Ikon Emoji</label>
+                    <input type="text" id="kv-shop-icon" value="🧪" maxlength="8">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-category">Kategori</label>
+                    <select id="kv-shop-category">
+                        <option value="POTION">POTION</option>
+                        <option value="ITEM">ITEM</option>
+                        <option value="SKILL">SKILL</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-rarity">Rarity</label>
+                    <select id="kv-shop-rarity">
+                        <option value="COMMON">COMMON</option>
+                        <option value="UNCOMMON">UNCOMMON</option>
+                        <option value="RARE">RARE</option>
+                        <option value="EPIC" selected>EPIC</option>
+                        <option value="LEGENDARY">LEGENDARY</option>
+                        <option value="MYTHIC">MYTHIC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-price">Harga (Gold ALTA)</label>
+                    <input type="number" id="kv-shop-price" min="1" max="999999" value="250">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-stock">Stok Global Tersedia</label>
+                    <input type="number" id="kv-shop-stock" min="0" max="99999" value="10">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-effect">Efek In-Game (Opsional)</label>
+                    <select id="kv-shop-effect">
+                        <option value="NONE">NONE (Koleksi / Item)</option>
+                        <option value="RESTORE_ENERGY">RESTORE_ENERGY (Pulih HP &amp; MP %)</option>
+                        <option value="BUFF_HP">BUFF_HP (+% Max HP &amp; HP)</option>
+                        <option value="BUFF_MP">BUFF_MP (+% Max MP &amp; MP)</option>
+                        <option value="BUFF_ATK">BUFF_ATK (+% ATK)</option>
+                        <option value="BUFF_DEF">BUFF_DEF (+% DEF)</option>
+                        <option value="BUFF_SPD">BUFF_SPD (+% SPD)</option>
+                        <option value="BUFF_CRIT">BUFF_CRIT (+% Crit Rate)</option>
+                        <option value="BUFF_ALL_STATS">BUFF_ALL_STATS (+% All Stats)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-effval">Nilai Efek (% / Angka)</label>
+                    <input type="number" id="kv-shop-effval" min="0" max="1000" value="50">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-dur">Durasi Aktif (Detik, 0=Instan/Pasif)</label>
+                    <input type="number" id="kv-shop-dur" min="0" max="86400" value="0">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-cd">Cooldown (Detik)</label>
+                    <input type="number" id="kv-shop-cd" min="0" max="604800" value="0">
+                </div>
+                <div class="toggle-row" style="margin-top: 18px;">
+                    <div class="toggle-meta">
+                        <strong>Tampil di Toko</strong>
+                        <span>Aktifkan di Toko Terbatas</span>
+                    </div>
+                    <input type="checkbox" id="kv-shop-active" class="switch" checked>
+                </div>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <label class="field-label" for="kv-shop-desc">Deskripsi Item</label>
+                <input type="text" id="kv-shop-desc" placeholder="Memulihkan energi karakter di Menara secara instan.">
+            </div>
+
+            <div class="actions-row" style="margin-top: 14px;">
+                <button type="button" class="btn btn-primary" data-kv-admin-btn onclick="saveKvShopItem()">Simpan Item Toko Terbatas</button>
+                <button type="button" class="btn" onclick="resetKvShopForm()">Bersihkan Form</button>
+            </div>
+            <div id="kv-shop-msg" class="status-text" style="margin-top: 10px;"></div>
+
+            <div class="divider"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Harga</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kv-shop-tbody">
+                        <tr><td colspan="5" class="status-text">Memuat daftar toko terbatas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MODUL 1: SOCIAL & LOBBY LIVE-OPS (release.json) -->
+        <section class="panel" id="sec-release">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Social &amp; Lobby Live-Ops (release.json)</h2>
+                    <p class="panel-sub">Kontrol sakelar darurat (kill-switch) 1 detik dan batas kapasitas lobby.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="loadCurrentRelease()">Muat dari Server</button>
+                    <button type="button" class="btn btn-emerald" id="btn-apply-release" onclick="applyReleaseToServer()">Terapkan ke Server</button>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 18px;">
+                <div class="toggle-row">
+                    <div class="toggle-meta">
+                        <strong>Master Kill-Switch (social_system.enabled)</strong>
+                        <span>Nonaktifkan seluruh fitur Teman &amp; Lobby secara seketika.</span>
+                    </div>
+                    <input type="checkbox" id="chk-enabled" class="switch" checked onchange="renderReleaseOutput()">
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-meta">
+                        <strong>Permintaan Pertemanan (friend_requests_enabled)</strong>
+                        <span>Izinkan pengiriman permintaan teman baru.</span>
+                    </div>
+                    <input type="checkbox" id="chk-friend-requests" class="switch" checked onchange="renderReleaseOutput()">
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-meta">
+                        <strong>Undangan Lobby (invite_enabled)</strong>
+                        <span>Izinkan pengiriman invite bertanda tangan ECDSA P-256.</span>
+                    </div>
+                    <input type="checkbox" id="chk-invite" class="switch" checked onchange="renderReleaseOutput()">
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-meta">
+                        <strong>Pembuatan Lobby (lobby_creation_enabled)</strong>
+                        <span>Izinkan pemain membuat sesi lobby baru.</span>
+                    </div>
+                    <input type="checkbox" id="chk-lobby-creation" class="switch" checked onchange="renderReleaseOutput()">
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="num-max-friends">Batas Teman (max_friends)</label>
+                    <input type="number" id="num-max-friends" min="1" max="200" value="50" oninput="renderReleaseOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="num-max-lobby">Ukuran Maks. Lobby (2–4)</label>
+                    <input type="number" id="num-max-lobby" min="2" max="4" value="4" oninput="renderReleaseOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="num-invite-ttl">TTL Undangan (detik)</label>
+                    <input type="number" id="num-invite-ttl" min="15" max="600" value="120" oninput="renderReleaseOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="num-invite-cooldown">Cooldown Undangan (detik)</label>
+                    <input type="number" id="num-invite-cooldown" min="3" max="120" value="15" oninput="renderReleaseOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="num-heartbeat">Interval Heartbeat (detik)</label>
+                    <input type="number" id="num-heartbeat" min="5" max="120" value="20" oninput="renderReleaseOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="txt-min-ver">Versi Klien Minimum</label>
+                    <input type="text" id="txt-min-ver" value="15.0.0" class="mono" oninput="renderReleaseOutput()">
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div>
+                <div class="actions-row" style="justify-content: space-between; margin-bottom: 8px;">
+                    <label class="field-label" for="out-release-json" style="margin: 0;">Output release.json (Siap Commit ke GitHub)</label>
+                    <div class="actions-row">
+                        <button type="button" class="btn" onclick="copyText('out-release-json', 'release-msg')">Salin JSON</button>
+                        <button type="button" class="btn btn-primary" onclick="downloadJson('release.json', 'out-release-json')">Unduh release.json</button>
+                    </div>
+                </div>
+                <textarea id="out-release-json" rows="13" readonly></textarea>
+                <div id="release-msg" class="status-text" style="margin-top: 8px;"></div>
+            </div>
+        </section>
+
+        <!-- MODUL 2: MODERASI SOSIAL & seizures.json (social_ban) -->
+        <section class="panel" id="sec-moderation">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Moderasi Sosial &amp; seizures.json (social_ban)</h2>
+                    <p class="panel-sub">Cabut hak mengirim/menerima undangan serta pembuatan lobby bagi akun pelanggar.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn btn-danger" onclick="applyModerationLive(true)">Bekukan Sosial (Live)</button>
+                    <button type="button" class="btn btn-emerald" onclick="applyModerationLive(false)">Cabut Beku (Live)</button>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="mod-account-id">ID Akun / Friend Code</label>
+                    <input type="text" id="mod-account-id" class="mono" placeholder="ALTA-XXXXXX" value="ALTA-TN7XK9" oninput="renderSeizureOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="mod-mode">Mode Eksekusi</label>
+                    <select id="mod-mode" onchange="renderSeizureOutput()">
+                        <option value="SOCIAL_BAN">SOCIAL_BAN (Moderasi Sosial Saja)</option>
+                        <option value="DEDUCT">DEDUCT (Sita Aset + Social Ban)</option>
+                        <option value="WIPE_ALL">WIPE_ALL (Sita Total + Social Ban)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="mod-nonce">Nonce Unik</label>
+                    <input type="text" id="mod-nonce" class="mono" value="SB1001" oninput="renderSeizureOutput()">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="mod-gold">Sita Gold (0 atau -1 semua)</label>
+                    <input type="number" id="mod-gold" value="0" oninput="renderSeizureOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="mod-rp">Sita Kas Rp (0 atau -1 semua)</label>
+                    <input type="number" id="mod-rp" value="0" oninput="renderSeizureOutput()">
+                </div>
+                <div class="toggle-row" style="margin-top: 18px;">
+                    <div class="toggle-meta">
+                        <strong>Flag social_ban</strong>
+                        <span>Blokir invite &amp; lobby</span>
+                    </div>
+                    <input type="checkbox" id="mod-social-ban" class="switch" checked onchange="renderSeizureOutput()">
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="mod-reason">Alasan Moderasi</label>
+                    <input type="text" id="mod-reason" value="Penyalahgunaan fitur invite / spam lobby." oninput="renderSeizureOutput()">
+                </div>
+                <div>
+                    <label class="field-label" for="mod-priv-pkcs8">Kunci Privat Admin ECDSA P-256 PKCS8 Base64 (Opsional, Hanya di Memori)</label>
+                    <input type="password" id="mod-priv-pkcs8" class="mono" placeholder="Tempel PKCS8 Base64 untuk tanda tangan sig..." oninput="renderSeizureOutput()">
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="actions-row" style="justify-content: space-between; margin-bottom: 8px;">
+                <label class="field-label" for="out-seizure-json" style="margin: 0;">Entri JSON untuk seizures.json</label>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="randomizeSeizureNonce()">Acak Nonce</button>
+                    <button type="button" class="btn" onclick="copyText('out-seizure-json', 'mod-msg')">Salin JSON</button>
+                </div>
+            </div>
+            <textarea id="out-seizure-json" rows="10" readonly></textarea>
+            <div id="mod-msg" class="status-text" style="margin-top: 8px;"></div>
+        </section>
+
+        <!-- MODUL 3: KONTROL LOBBY & FORCE CLOSE -->
+        <section class="panel" id="sec-lobbies">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Kontrol Lobby Aktif &amp; Force Close</h2>
+                    <p class="panel-sub">Pantau sesi lobby berjalan dan paksa tutup lobby bermasalah melalui /api/v1/admin/lobby/close.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="refreshAdminLobbies()">Segarkan Daftar</button>
+                </div>
+            </div>
+
+            <div class="grid-3" style="align-items: end; margin-bottom: 18px;">
+                <div>
+                    <label class="field-label" for="close-lobby-id">ID Lobby Target (atau * untuk semua)</label>
+                    <input type="text" id="close-lobby-id" class="mono" placeholder="LOB-XXXX atau *">
+                </div>
+                <div>
+                    <label class="field-label" for="close-lobby-reason">Alasan Penutupan</label>
+                    <input type="text" id="close-lobby-reason" value="Ditutup oleh Admin Live-Ops.">
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn btn-danger" onclick="forceCloseLobby()">Force Close Lobby</button>
+                </div>
+            </div>
+
+            <div id="lobby-msg" class="status-text" style="margin-bottom: 12px;"></div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Lobby ID</th>
+                            <th>Host</th>
+                            <th>Mode</th>
+                            <th>Status</th>
+                            <th>Anggota</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-lobbies-tbody">
+                        <tr>
+                            <td colspan="6" class="status-text">Masuk sebagai Admin untuk melihat lobby aktif di server.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const WORKER_KV_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
+        let adminSessionToken = '';
+        let workerAdminToken = '';
+        let cachedKvEvents = [];
+        let cachedKvShopItems = [];
+
+        function isWorkerAdminAuthorized() {
+            return Boolean(adminSessionToken || workerAdminToken);
+        }
+
+        function syncKvAdminButtons() {
+            const unlocked = isWorkerAdminAuthorized();
+            document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
+                btn.disabled = !unlocked;
+            });
+        }
+
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function setMsg(id, text, isErr = false) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'status-text ' + (isErr ? 'status-err' : 'status-ok');
+        }
+
+        async function checkAdminStatus() {
+            const sub = document.getElementById('auth-subtitle');
+            const stateLbl = document.getElementById('auth-state-label');
+            const bootBox = document.getElementById('auth-bootstrap-box');
+            const loginBox = document.getElementById('auth-login-box');
+            const activeBox = document.getElementById('auth-active-box');
+            const staticBox = document.getElementById('auth-static-box');
+            try {
+                const headers = adminSessionToken ? { Authorization: 'Bearer ' + adminSessionToken } : {};
+                const resp = await fetch('./api/v1/admin/status', { headers, cache: 'no-store' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = await resp.json();
+                if (data.authenticated) {
+                    sub.textContent = 'Terautentikasi ke server ALTA & Cloudflare Workers Live-Ops.';
+                    stateLbl.textContent = 'Terhubung · Admin';
+                    stateLbl.className = 'mono status-text status-ok';
+                    bootBox.classList.add('hidden');
+                    loginBox.classList.add('hidden');
+                    staticBox.classList.add('hidden');
+                    activeBox.classList.remove('hidden');
+                    refreshAdminLobbies();
+                } else if (!data.configured) {
+                    sub.textContent = 'Belum ada passcode admin di server. Tetapkan passcode pertama kali.';
+                    stateLbl.textContent = 'Perlu Setup Awal';
+                    stateLbl.className = 'mono status-text';
+                    bootBox.classList.remove('hidden');
+                    loginBox.classList.add('hidden');
+                    staticBox.classList.add('hidden');
+                    activeBox.classList.add('hidden');
+                } else {
+                    sub.textContent = 'Masukkan passcode admin server untuk mengontrol Live-Ops, Event, Toko Terbatas, dan Lobby.';
+                    stateLbl.textContent = 'Terkunci';
+                    stateLbl.className = 'mono status-text';
+                    bootBox.classList.add('hidden');
+                    loginBox.classList.remove('hidden');
+                    staticBox.classList.add('hidden');
+                    activeBox.classList.add('hidden');
+                }
+            } catch (e) {
+                bootBox.classList.add('hidden');
+                loginBox.classList.add('hidden');
+                if (workerAdminToken) {
+                    sub.textContent = 'Sesi Admin Cloudflare Workers aktif di memori browser.';
+                    stateLbl.textContent = 'Terhubung · Live-Ops';
+                    stateLbl.className = 'mono status-text status-ok';
+                    staticBox.classList.add('hidden');
+                    activeBox.classList.remove('hidden');
+                } else {
+                    sub.textContent = 'Mode GitHub Pages / Statis: masukkan token otorisasi admin untuk mengelola Event Live & Toko Terbatas.';
+                    stateLbl.textContent = 'Terkunci (Statis)';
+                    stateLbl.className = 'mono status-text';
+                    staticBox.classList.remove('hidden');
+                    activeBox.classList.add('hidden');
+                }
+            }
+            syncKvAdminButtons();
+        }
+
+        function unlockStaticAdminSession() {
+            const inp = document.getElementById('inp-worker-token');
+            const val = String(inp ? inp.value : '').trim();
+            if (val.length < 6) {
+                setMsg('auth-msg', 'Token otorisasi admin minimal 6 karakter.', true);
+                return;
+            }
+            workerAdminToken = val;
+            if (inp) inp.value = '';
+            setMsg('auth-msg', 'Sesi Admin Live-Ops aktif di memori browser.');
+            checkAdminStatus();
+        }
+
+        async function bootstrapAdminPasscode() {
+            const pass = document.getElementById('inp-bootstrap-pass').value;
+            try {
+                const resp = await fetch('./api/v1/admin/bootstrap', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ passcode: pass })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    setMsg('auth-msg', data.message || 'Gagal menetapkan passcode.', true);
+                    return;
+                }
+                adminSessionToken = data.admin_token;
+                document.getElementById('inp-bootstrap-pass').value = '';
+                setMsg('auth-msg', 'Passcode admin berhasil ditetapkan.');
+                await checkAdminStatus();
+            } catch (e) {
+                setMsg('auth-msg', 'Gagal menghubungi server.', true);
+            }
+        }
+
+        async function loginAdmin() {
+            const pass = document.getElementById('inp-login-pass').value;
+            try {
+                const resp = await fetch('./api/v1/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ passcode: pass })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    setMsg('auth-msg', data.message || 'Passcode salah.', true);
+                    return;
+                }
+                adminSessionToken = data.admin_token;
+                document.getElementById('inp-login-pass').value = '';
+                setMsg('auth-msg', 'Berhasil masuk sebagai Admin.');
+                await checkAdminStatus();
+            } catch (e) {
+                setMsg('auth-msg', 'Gagal menghubungi server.', true);
+            }
+        }
+
+        function logoutAdmin() {
+            adminSessionToken = '';
+            workerAdminToken = '';
+            setMsg('auth-msg', 'Sesi admin ditutup.');
+            checkAdminStatus();
+        }
+
+        function buildReleasePayload() {
+            const maxLobby = Math.max(2, Math.min(4, parseInt(document.getElementById('num-max-lobby').value, 10) || 4));
+            return {
+                version: String(document.getElementById('txt-min-ver').value || '15.0.0').trim() || '15.0.0',
+                updatedAt: Date.now(),
+                social_system: {
+                    enabled: document.getElementById('chk-enabled').checked,
+                    friend_requests_enabled: document.getElementById('chk-friend-requests').checked,
+                    invite_enabled: document.getElementById('chk-invite').checked,
+                    lobby_creation_enabled: document.getElementById('chk-lobby-creation').checked,
+                    max_friends: Math.max(1, Math.min(200, parseInt(document.getElementById('num-max-friends').value, 10) || 50)),
+                    max_lobby_size: maxLobby,
+                    invite_ttl_seconds: Math.max(15, Math.min(600, parseInt(document.getElementById('num-invite-ttl').value, 10) || 120)),
+                    invite_cooldown_seconds: Math.max(3, Math.min(120, parseInt(document.getElementById('num-invite-cooldown').value, 10) || 15)),
+                    heartbeat_interval_seconds: Math.max(5, Math.min(120, parseInt(document.getElementById('num-heartbeat').value, 10) || 20)),
+                    min_client_version: String(document.getElementById('txt-min-ver').value || '15.0.0').trim() || '15.0.0'
+                }
+            };
+        }
+
+        function renderReleaseOutput() {
+            const doc = buildReleasePayload();
+            document.getElementById('out-release-json').value = JSON.stringify(doc, null, 2);
+        }
+
+        async function loadCurrentRelease() {
+            try {
+                const resp = await fetch('./release.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const doc = await resp.json();
+                const s = (doc && doc.social_system) || {};
+                document.getElementById('chk-enabled').checked = s.enabled !== false;
+                document.getElementById('chk-friend-requests').checked = s.friend_requests_enabled !== false;
+                document.getElementById('chk-invite').checked = s.invite_enabled !== false;
+                document.getElementById('chk-lobby-creation').checked = s.lobby_creation_enabled !== false;
+                document.getElementById('num-max-friends').value = s.max_friends || 50;
+                document.getElementById('num-max-lobby').value = s.max_lobby_size || 4;
+                document.getElementById('num-invite-ttl').value = s.invite_ttl_seconds || 120;
+                document.getElementById('num-invite-cooldown').value = s.invite_cooldown_seconds || 15;
+                document.getElementById('num-heartbeat').value = s.heartbeat_interval_seconds || 20;
+                document.getElementById('txt-min-ver').value = s.min_client_version || '15.0.0';
+                renderReleaseOutput();
+                setMsg('release-msg', 'release.json berhasil dimuat.');
+            } catch (e) {
+                setMsg('release-msg', 'Gagal memuat release.json.', true);
+            }
+        }
+
+        async function applyReleaseToServer() {
+            if (!adminSessionToken) {
+                setMsg('release-msg', 'Masuk sebagai Admin terlebih dahulu untuk menerapkan ke server.', true);
+                return;
+            }
+            const doc = buildReleasePayload();
+            try {
+                const resp = await fetch('./api/v1/admin/release', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + adminSessionToken
+                    },
+                    body: JSON.stringify(doc)
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    setMsg('release-msg', data.message || 'Gagal memperbarui release.json di server.', true);
+                    return;
+                }
+                setMsg('release-msg', 'Konfigurasi Live-Ops berhasil diterapkan ke release.json server.');
+            } catch (e) {
+                setMsg('release-msg', 'Gagal menghubungi endpoint server.', true);
+            }
+        }
+
+        function randomizeSeizureNonce() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let out = '';
+            const arr = new Uint8Array(6);
+            crypto.getRandomValues(arr);
+            for (let i = 0; i < 6; i++) out += chars[arr[i] % chars.length];
+            document.getElementById('mod-nonce').value = out;
+            renderSeizureOutput();
+        }
+
+        function b64ToBytes(b64) {
+            const clean = String(b64 || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+            const bin = atob(clean);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
+        function bytesToB64Url(bytes) {
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        }
+
+        async function renderSeizureOutput() {
+            const accId = String(document.getElementById('mod-account-id').value || '').trim().toUpperCase();
+            const mode = document.getElementById('mod-mode').value;
+            const nonce = String(document.getElementById('mod-nonce').value || '').trim().toUpperCase();
+            const gold = parseInt(document.getElementById('mod-gold').value, 10) || 0;
+            const rp = parseInt(document.getElementById('mod-rp').value, 10) || 0;
+            const socialBan = document.getElementById('mod-social-ban').checked;
+            const reason = String(document.getElementById('mod-reason').value || '').trim();
+            const privPkcs8 = String(document.getElementById('mod-priv-pkcs8').value || '').trim();
+
+            let sig = '<tanda_tangan_ecdsa_p256_admin>';
+            if (privPkcs8 && window.crypto && crypto.subtle) {
+                try {
+                    const key = await crypto.subtle.importKey(
+                        'pkcs8',
+                        b64ToBytes(privPkcs8),
+                        { name: 'ECDSA', namedCurve: 'P-256' },
+                        false,
+                        ['sign']
+                    );
+                    const payload = `SEIZE|${accId}|${nonce}|${mode}|${gold}|${rp}|NONE|0|${reason}`;
+                    const sigBuf = await crypto.subtle.sign(
+                        { name: 'ECDSA', hash: 'SHA-256' },
+                        key,
+                        new TextEncoder().encode(payload)
+                    );
+                    sig = bytesToB64Url(new Uint8Array(sigBuf));
+                } catch (e) {
+                    sig = '<kunci_pkcs8_tidak_valid>';
+                }
+            }
+
+            const entry = {
+                nonce,
+                mode,
+                gold,
+                rp,
+                itemCode: 'NONE',
+                itemQty: 0,
+                social_ban: socialBan,
+                reason,
+                sig,
+                createdAt: Date.now()
+            };
+            const output = {};
+            output[accId || 'ALTA-XXXXXX'] = [entry];
+            document.getElementById('out-seizure-json').value = JSON.stringify(output, null, 2);
+        }
+
+        async function applyModerationLive(socialBan) {
+            if (!adminSessionToken) {
+                setMsg('mod-msg', 'Masuk sebagai Admin terlebih dahulu untuk moderasi live.', true);
+                return;
+            }
+            const accId = String(document.getElementById('mod-account-id').value || '').trim().toUpperCase();
+            const reason = String(document.getElementById('mod-reason').value || '').trim();
+            try {
+                const resp = await fetch('./api/v1/admin/moderation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + adminSessionToken
+                    },
+                    body: JSON.stringify({ friend_code: accId, social_ban: socialBan, reason })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    setMsg('mod-msg', data.message || 'Gagal menerapkan moderasi.', true);
+                    return;
+                }
+                setMsg('mod-msg', socialBan
+                    ? `Akun ${accId} dibekukan dari fitur invite & lobby.`
+                    : `Pembekuan sosial akun ${accId} dicabut.`);
+            } catch (e) {
+                setMsg('mod-msg', 'Gagal menghubungi server.', true);
+            }
+        }
+
+        async function refreshAdminLobbies() {
+            const tbody = document.getElementById('admin-lobbies-tbody');
+            if (!adminSessionToken) {
+                tbody.innerHTML = '<tr><td colspan="6" class="status-text">Masuk sebagai Admin untuk melihat lobby aktif.</td></tr>';
+                return;
+            }
+            try {
+                const resp = await fetch('./api/v1/admin/lobbies', {
+                    headers: { Authorization: 'Bearer ' + adminSessionToken },
+                    cache: 'no-store'
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="status-text status-err">Gagal memuat lobby aktif.</td></tr>';
+                    return;
+                }
+                const list = Array.isArray(data.lobbies) ? data.lobbies : [];
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="status-text">Tidak ada lobby aktif saat ini.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = list.map(l => `
+                    <tr>
+                        <td class="mono">${escapeHtml(l.lobby_id)}</td>
+                        <td class="mono">${escapeHtml(l.host_friend_code)}</td>
+                        <td>${escapeHtml(l.mode)} (${escapeHtml(l.difficulty)})</td>
+                        <td class="mono">${escapeHtml(l.status)}</td>
+                        <td class="mono">${l.member_count} / ${l.max_players}</td>
+                        <td><button type="button" class="btn btn-danger" onclick="forceCloseSpecific('${escapeHtml(l.lobby_id)}')">Tutup Paksa</button></td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="6" class="status-text status-err">Server tidak merespons.</td></tr>';
+            }
+        }
+
+        async function forceCloseSpecific(lobbyId) {
+            document.getElementById('close-lobby-id').value = lobbyId;
+            await forceCloseLobby();
+        }
+
+        async function forceCloseLobby() {
+            if (!adminSessionToken) {
+                setMsg('lobby-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            const lobbyId = String(document.getElementById('close-lobby-id').value || '').trim();
+            const reason = String(document.getElementById('close-lobby-reason').value || '').trim();
+            try {
+                const resp = await fetch('./api/v1/admin/lobby/close', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + adminSessionToken
+                    },
+                    body: JSON.stringify({ lobby_id: lobbyId, reason })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    setMsg('lobby-msg', data.message || 'Gagal menutup lobby.', true);
+                    return;
+                }
+                setMsg('lobby-msg', `Lobby ditutup: ${(data.closed_lobbies || []).join(', ')}`);
+                await refreshAdminLobbies();
+            } catch (e) {
+                setMsg('lobby-msg', 'Gagal menghubungi server.', true);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function copyText(textareaId, msgId) {
+            const val = document.getElementById(textareaId).value;
+            try {
+                await navigator.clipboard.writeText(val);
+                setMsg(msgId, 'JSON disalin ke clipboard.');
+            } catch (e) {
+                setMsg(msgId, 'Gagal menyalin otomatis, silakan salin manual dari kotak teks.', true);
+            }
+        }
+
+        function downloadJson(filename, textareaId) {
+            const blob = new Blob([document.getElementById(textareaId).value], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        // ---------- CLOUDFLARE WORKERS KV HELPERS (EVENT LIVE & TOKO TERBATAS) ----------
+        function getWorkerHeaders(hasBody) {
+            const h = {};
+            if (hasBody) h['Content-Type'] = 'application/json';
+            const tok = workerAdminToken || adminSessionToken;
+            if (tok) h['Authorization'] = 'Bearer ' + tok;
+            return h;
+        }
+
+        async function workerKvGet(key) {
+            const resp = await fetch(`${WORKER_KV_BASE}/get?key=${encodeURIComponent(key)}`, { cache: 'no-store' });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json && Object.prototype.hasOwnProperty.call(json, 'value') ? json.value : json;
+        }
+
+        async function workerKvSet(key, value) {
+            const resp = await fetch(`${WORKER_KV_BASE}/set`, {
+                method: 'POST',
+                headers: getWorkerHeaders(true),
+                body: JSON.stringify({ key, value })
+            });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json;
+        }
+
+        async function workerKvDelete(key) {
+            const resp = await fetch(`${WORKER_KV_BASE}/delete`, {
+                method: 'POST',
+                headers: getWorkerHeaders(true),
+                body: JSON.stringify({ key })
+            });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json;
+        }
+
+        async function workerKvList(prefix) {
+            const resp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent(prefix)}`, { cache: 'no-store' });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const raw = (json && Array.isArray(json.keys)) ? json.keys : [];
+            return raw.map(k => (typeof k === 'string' ? k : (k && k.name ? String(k.name) : ''))).filter(Boolean);
+        }
+
+        // EVENT LIVE CRUD
+        async function refreshKvEvents() {
+            const tbody = document.getElementById('kv-events-tbody');
+            try {
+                const keys = await workerKvList('event:');
+                const loaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
+                cachedKvEvents = loaded
+                    .filter(x => x.val && typeof x.val === 'object')
+                    .map(x => ({ key: x.key, ...x.val }))
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+
+                if (cachedKvEvents.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="status-text">Belum ada event di Cloudflare Workers KV.</td></tr>';
+                    return;
+                }
+                const unlocked = isWorkerAdminAuthorized();
+                tbody.innerHTML = cachedKvEvents.map(ev => {
+                    const isAct = ev.active !== false;
+                    const eid = escapeHtml(ev.id || ev.key.replace(/^event:/, ''));
+                    return `
+                        <tr>
+                            <td class="mono">${eid}</td>
+                            <td>
+                                <strong>${escapeHtml(ev.title || '-')}</strong>
+                                <div class="status-text">${escapeHtml(ev.description || '')}</div>
+                            </td>
+                            <td class="mono ${isAct ? 'status-ok' : 'status-text'}">${isAct ? 'AKTIF' : 'NONAKTIF'}</td>
+                            <td>
+                                <div class="actions-row">
+                                    <button type="button" class="btn" data-ev-edit="${eid}">Edit</button>
+                                    <button type="button" class="btn ${isAct ? '' : 'btn-emerald'}" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-ev-toggle="${eid}">${isAct ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                    <button type="button" class="btn btn-danger" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-ev-del="${eid}">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                tbody.querySelectorAll('[data-ev-edit]').forEach(b => b.addEventListener('click', () => editKvEvent(b.getAttribute('data-ev-edit'))));
+                tbody.querySelectorAll('[data-ev-toggle]').forEach(b => b.addEventListener('click', () => toggleKvEventActive(b.getAttribute('data-ev-toggle'))));
+                tbody.querySelectorAll('[data-ev-del]').forEach(b => b.addEventListener('click', () => deleteKvEvent(b.getAttribute('data-ev-del'))));
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" class="status-text status-err">Gagal memuat event: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function resetKvEventForm() {
+            document.getElementById('kv-ev-id').value = '';
+            document.getElementById('kv-ev-title').value = '';
+            document.getElementById('kv-ev-desc').value = '';
+            document.getElementById('kv-ev-reward').value = '';
+            document.getElementById('kv-ev-active').checked = true;
+        }
+
+        function editKvEvent(id) {
+            const ev = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            if (!ev) return;
+            document.getElementById('kv-ev-id').value = ev.id || id;
+            document.getElementById('kv-ev-title').value = ev.title || '';
+            document.getElementById('kv-ev-desc').value = ev.description || '';
+            document.getElementById('kv-ev-reward').value = ev.rewardText || '';
+            document.getElementById('kv-ev-active').checked = ev.active !== false;
+            scrollToSection('sec-kv-events');
+        }
+
+        async function saveKvEvent() {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu di panel Otorisasi.', true);
+                return;
+            }
+            const rawId = String(document.getElementById('kv-ev-id').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            const id = rawId || ('EVT_' + Date.now().toString(36).toUpperCase());
+            const title = String(document.getElementById('kv-ev-title').value || '').trim();
+            const description = String(document.getElementById('kv-ev-desc').value || '').trim();
+            const rewardText = String(document.getElementById('kv-ev-reward').value || '').trim();
+            const active = document.getElementById('kv-ev-active').checked;
+            if (!title) {
+                setMsg('kv-ev-msg', 'Judul event wajib diisi.', true);
+                return;
+            }
+            const existing = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            const now = Date.now();
+            try {
+                await workerKvSet(`event:${id}`, {
+                    id,
+                    title,
+                    description,
+                    rewardText,
+                    active,
+                    createdAt: existing ? (existing.createdAt || now) : now,
+                    updatedAt: now
+                });
+                setMsg('kv-ev-msg', `Event ${id} berhasil disimpan ke Cloudflare Workers KV.`);
+                resetKvEventForm();
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal menyimpan event: ' + err.message, true);
+            }
+        }
+
+        async function toggleKvEventActive(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            const ev = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            if (!ev) return;
+            try {
+                const nextActive = !(ev.active !== false);
+                await workerKvSet(`event:${id}`, {
+                    id,
+                    title: ev.title || id,
+                    description: ev.description || '',
+                    rewardText: ev.rewardText || '',
+                    active: nextActive,
+                    createdAt: ev.createdAt || Date.now(),
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-ev-msg', `Status event ${id} diubah ke ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`);
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal mengubah status event: ' + err.message, true);
+            }
+        }
+
+        async function deleteKvEvent(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                await workerKvDelete(`event:${id}`);
+                setMsg('kv-ev-msg', `Event ${id} dihapus dari KV.`);
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal menghapus event: ' + err.message, true);
+            }
+        }
+
+        // TOKO TERBATAS CRUD & RESTOCK
+        async function refreshKvShopItems() {
+            const tbody = document.getElementById('kv-shop-tbody');
+            try {
+                const keys = await workerKvList('shop:item:');
+                const loaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
+                cachedKvShopItems = loaded
+                    .filter(x => x.val && typeof x.val === 'object')
+                    .map(x => ({ key: x.key, ...x.val }))
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+
+                if (cachedKvShopItems.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="status-text">Belum ada item di Toko Terbatas KV.</td></tr>';
+                    return;
+                }
+                const unlocked = isWorkerAdminAuthorized();
+                tbody.innerHTML = cachedKvShopItems.map(it => {
+                    const iid = escapeHtml(it.id || it.key.replace(/^shop:item:/, ''));
+                    const stock = Math.max(0, parseInt(it.stock, 10) || 0);
+                    const price = Math.max(0, Math.floor(Number(it.price) || 0));
+                    const isAct = it.active !== false;
+                    return `
+                        <tr>
+                            <td>
+                                <strong>${escapeHtml(it.icon || '🎁')} ${escapeHtml(it.name || iid)}</strong>
+                                <div class="mono status-text">${iid} · ${escapeHtml(it.category || 'ITEM')} · ${escapeHtml(it.rarity || 'COMMON')}</div>
+                            </td>
+                            <td class="mono">${price.toLocaleString('id-ID')} 🪙</td>
+                            <td class="mono ${stock > 0 ? 'status-ok' : 'status-err'}">${stock}</td>
+                            <td class="mono">${isAct ? 'AKTIF' : 'NONAKTIF'}</td>
+                            <td>
+                                <div class="actions-row">
+                                    <button type="button" class="btn" data-shop-edit="${iid}">Edit</button>
+                                    <button type="button" class="btn btn-emerald" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-shop-restock="${iid}">+5 Stok</button>
+                                    <button type="button" class="btn btn-danger" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-shop-del="${iid}">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                tbody.querySelectorAll('[data-shop-edit]').forEach(b => b.addEventListener('click', () => editKvShopItem(b.getAttribute('data-shop-edit'))));
+                tbody.querySelectorAll('[data-shop-restock]').forEach(b => b.addEventListener('click', () => restockKvShopItem(b.getAttribute('data-shop-restock'), 5)));
+                tbody.querySelectorAll('[data-shop-del]').forEach(b => b.addEventListener('click', () => deleteKvShopItem(b.getAttribute('data-shop-del'))));
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="status-text status-err">Gagal memuat Toko Terbatas: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function resetKvShopForm() {
+            document.getElementById('kv-shop-id').value = '';
+            document.getElementById('kv-shop-name').value = '';
+            document.getElementById('kv-shop-icon').value = '🧪';
+            document.getElementById('kv-shop-category').value = 'POTION';
+            document.getElementById('kv-shop-rarity').value = 'EPIC';
+            document.getElementById('kv-shop-price').value = '250';
+            document.getElementById('kv-shop-stock').value = '10';
+            document.getElementById('kv-shop-effect').value = 'NONE';
+            document.getElementById('kv-shop-effval').value = '50';
+            document.getElementById('kv-shop-dur').value = '0';
+            document.getElementById('kv-shop-cd').value = '0';
+            document.getElementById('kv-shop-desc').value = '';
+            document.getElementById('kv-shop-active').checked = true;
+        }
+
+        function editKvShopItem(id) {
+            const it = cachedKvShopItems.find(x => (x.id || x.key.replace(/^shop:item:/, '')) === id);
+            if (!it) return;
+            document.getElementById('kv-shop-id').value = it.id || id;
+            document.getElementById('kv-shop-name').value = it.name || '';
+            document.getElementById('kv-shop-icon').value = it.icon || '🎁';
+            document.getElementById('kv-shop-category').value = it.category || 'ITEM';
+            document.getElementById('kv-shop-rarity').value = it.rarity || 'EPIC';
+            document.getElementById('kv-shop-price').value = Math.max(1, parseInt(it.price, 10) || 1);
+            document.getElementById('kv-shop-stock').value = Math.max(0, parseInt(it.stock, 10) || 0);
+            document.getElementById('kv-shop-effect').value = it.effectType || 'NONE';
+            document.getElementById('kv-shop-effval').value = Math.max(0, Number(it.effectValue) || 0);
+            document.getElementById('kv-shop-dur').value = Math.max(0, Number(it.activeDurationSec) || 0);
+            document.getElementById('kv-shop-cd').value = Math.max(0, Number(it.cooldownSec) || 0);
+            document.getElementById('kv-shop-desc').value = it.description || '';
+            document.getElementById('kv-shop-active').checked = it.active !== false;
+            scrollToSection('sec-kv-shop');
+        }
+
+        async function saveKvShopItem() {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu di panel Otorisasi.', true);
+                return;
+            }
+            const rawId = String(document.getElementById('kv-shop-id').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            const id = rawId || ('LTD_' + Date.now().toString(36).toUpperCase());
+            const name = String(document.getElementById('kv-shop-name').value || '').trim();
+            const icon = String(document.getElementById('kv-shop-icon').value || '🎁').trim() || '🎁';
+            const category = document.getElementById('kv-shop-category').value;
+            const rarity = document.getElementById('kv-shop-rarity').value;
+            const price = Math.max(1, Math.min(999999, parseInt(document.getElementById('kv-shop-price').value, 10) || 0));
+            const stock = Math.max(0, Math.min(99999, parseInt(document.getElementById('kv-shop-stock').value, 10) || 0));
+            const effectType = document.getElementById('kv-shop-effect').value;
+            const effectValue = Math.max(0, Number(document.getElementById('kv-shop-effval').value) || 0);
+            const activeDurationSec = Math.max(0, Number(document.getElementById('kv-shop-dur').value) || 0);
+            const cooldownSec = Math.max(0, Number(document.getElementById('kv-shop-cd').value) || 0);
+            const description = String(document.getElementById('kv-shop-desc').value || '').trim();
+            const active = document.getElementById('kv-shop-active').checked;
+
+            if (!name) {
+                setMsg('kv-shop-msg', 'Nama item wajib diisi.', true);
+                return;
+            }
+            try {
+                await workerKvSet(`shop:item:${id}`, {
+                    id,
+                    name,
+                    icon,
+                    category,
+                    rarity,
+                    price,
+                    stock,
+                    maxStock: stock,
+                    effectType,
+                    effectValue,
+                    activeDurationSec,
+                    cooldownSec,
+                    description,
+                    active,
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-shop-msg', `Item ${name} (${id}) disimpan ke Toko Terbatas (Stok: ${stock}).`);
+                resetKvShopForm();
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal menyimpan item: ' + err.message, true);
+            }
+        }
+
+        async function restockKvShopItem(id, addQty) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                const latest = await workerKvGet(`shop:item:${id}`);
+                if (!latest || typeof latest !== 'object') {
+                    setMsg('kv-shop-msg', 'Item tidak ditemukan di KV.', true);
+                    return;
+                }
+                const nextStock = Math.max(0, (parseInt(latest.stock, 10) || 0) + (parseInt(addQty, 10) || 0));
+                await workerKvSet(`shop:item:${id}`, {
+                    ...latest,
+                    stock: nextStock,
+                    maxStock: Math.max(nextStock, parseInt(latest.maxStock, 10) || 0),
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-shop-msg', `Restock ${latest.name || id} berhasil! Stok sekarang: ${nextStock}.`);
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal restock item: ' + err.message, true);
+            }
+        }
+
+        async function deleteKvShopItem(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                await workerKvDelete(`shop:item:${id}`);
+                setMsg('kv-shop-msg', `Item ${id} dihapus dari Toko Terbatas.`);
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal menghapus item: ' + err.message, true);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCurrentRelease();
+            renderReleaseOutput();
+            renderSeizureOutput();
+            checkAdminStatus();
+            refreshKvEvents();
+            refreshKvShopItems();
+        });
+    </script>
+</body>
+</html>
