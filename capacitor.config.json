@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.konhipx.sistemalta.admin",
+  "appName": "ALTA Admin",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
