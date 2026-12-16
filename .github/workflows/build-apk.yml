@@ -1,4 +1,4 @@
-name: Build Signed Release APK - ALTA Admin
+name: Build Signed Online APK - ALTA Admin
 
 on:
   push:
@@ -23,24 +23,90 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Siapkan Folder Web Admin Bersih (www)
+      - name: Siapkan Layar Mode Online & Offline Fallback (www)
         run: |
           mkdir -p www
-          rsync -av . www/ \
-            --exclude .git \
-            --exclude .github \
-            --exclude node_modules \
-            --exclude android \
-            --exclude www \
-            --exclude package.json \
-            --exclude package-lock.json \
-            --exclude bun.lock \
-            --exclude capacitor.config.json
+          cat << 'EOF' > www/offline.html
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>ALTA Admin - Wajib Online</title>
+            <style>
+              body {
+                margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+                background: #090d16; color: #f1f5f9; font-family: system-ui, sans-serif; text-align: center; padding: 24px;
+              }
+              .box {
+                max-width: 360px; background: #0f1624; border: 1px solid rgba(148,163,184,0.2);
+                border-radius: 16px; padding: 24px;
+              }
+              h2 { margin: 0 0 8px; color: #f59e0b; font-size: 1.2rem; }
+              p { margin: 0 0 20px; color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
+              button {
+                width: 100%; padding: 12px; border: none; border-radius: 10px;
+                background: #f59e0b; color: #090d16; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="box">
+              <h2>Koneksi Internet Diperlukan</h2>
+              <p>ALTA Admin wajib terhubung ke internet untuk sinkronisasi Google Drive & GitHub.</p>
+              <button onclick="window.location.href='https://konhi-px.github.io/admin/'">Hubungkan Ulang</button>
+            </div>
+          </body>
+          </html>
+          EOF
+          cp www/offline.html www/index.html
 
-      - name: Install Capacitor & Generate Android Project
+      - name: Buat Konfigurasi Online-Only & Install Capacitor 6
         run: |
-          npm install
+          cat << 'EOF' > package.json
+          {
+            "name": "sistem-alta-admin",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.1.2",
+              "@capacitor/core": "^6.1.2"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.1.2"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "io.github.konhipx.sistemalta.admin",
+            "appName": "ALTA Admin",
+            "webDir": "www",
+            "server": {
+              "url": "https://konhi-px.github.io/admin/",
+              "errorPath": "offline.html",
+              "cleartext": false,
+              "allowNavigation": [
+                "konhi-px.github.io",
+                "*.github.io",
+                "accounts.google.com",
+                "*.google.com",
+                "*.googleapis.com"
+              ]
+            },
+            "android": {
+              "allowMixedContent": false,
+              "captureInput": true,
+              "webContentsDebuggingEnabled": false,
+              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+            }
+          }
+          EOF
+
+          npm install --no-audit --no-fund
           npx cap add android
+          npx cap sync android
 
       - name: Konfigurasi Keamanan AndroidManifest & HTTPS Ketat
         run: |
@@ -112,37 +178,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p release_output
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > alta-release.keystore
-            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
-            KS_ALIAS="$ANDROID_KEY_ALIAS"
-            KEY_PASS="$ANDROID_KEY_PASSWORD"
-          else
-            KS_PASS="AltaAdmin2026!Key"
-            KS_ALIAS="alta-admin-key"
-            KEY_PASS="AltaAdmin2026!Key"
-            keytool -genkeypair -v \
-              -keystore alta-release.keystore \
-              -alias "$KS_ALIAS" \
-              -keyalg RSA \
-              -keysize 4096 \
-              -validity 10000 \
-              -storepass "$KS_PASS" \
-              -keypass "$KEY_PASS" \
-              -dname "CN=ALTA Admin, OU=AdminOps, O=KonhiPX, L=Bali, S=Bali, C=ID"
-
-            {
-              echo "SIMPAN 4 NILAI INI KE GITHUB SECRETS AGAR TANDA TANGAN APK ADMIN PERMANEN:"
-              echo ""
-              echo "1. ANDROID_KEYSTORE_BASE64:"
-              base64 -w 0 alta-release.keystore
-              echo ""
-              echo ""
-              echo "2. ANDROID_KEYSTORE_PASSWORD: $KS_PASS"
-              echo "3. ANDROID_KEY_ALIAS: $KS_ALIAS"
-              echo "4. ANDROID_KEY_PASSWORD: $KEY_PASS"
-            } > release_output/KEYSTORE_SETUP.txt
-          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > alta-release.keystore
+          KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+          KS_ALIAS="$ANDROID_KEY_ALIAS"
+          KEY_PASS="$ANDROID_KEY_PASSWORD"
 
           BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)
           "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
