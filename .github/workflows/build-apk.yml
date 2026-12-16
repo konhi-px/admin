@@ -1,4 +1,4 @@
-name: Build Signed Online APK - ALTA Admin
+concurrency:name: Build Signed Online APK - ALTA Admin
 
 on:
   push:
