@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Setup 3FA Admin — SISTEM_ALTA</title>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --card: #151b26;
+      --card-2: #1c2433;
+      --border: #2a3447;
+      --text: #e8eef7;
+      --muted: #93a1b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+
+    .header {
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+      line-height: 1.25;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin: 0;
+    }
+
+    .alert {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin: 14px 0;
+      border: 1px solid transparent;
+    }
+    .alert-err {
+      background: var(--err-bg);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .alert-ok {
+      background: var(--ok-bg);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .step-head h2 {
+      font-size: 16px;
+      margin: 0;
+    }
+    .card p {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 6px;
+      font-size: 12.5px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kv-k { color: var(--muted); }
+    .kv-v-ok { color: #86efac; font-weight: 600; }
+    .kv-v-err { color: #fca5a5; font-weight: 600; }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin: 10px 0 6px;
+    }
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background: #0d131d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 13.5px;
+      font-family: var(--mono);
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+      word-break: break-all;
+      font-size: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .input-group input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover { border-color: #4b5c7a; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-ok {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 8px 11px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .secret-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .secret-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .secret-name {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .secret-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-all;
+      background: #0d131d;
+      border: 1px solid #222b3c;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 36px;
+    }
+
+    .status {
+      font-size: 12.5px;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status.show { display: block; }
+    .status.ok { background: var(--ok-bg); border: 1px solid rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .status.err { background: var(--err-bg); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .status.warn { background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
+
+    .checklist {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .checklist li { margin-bottom: 6px; }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #0d131d;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid #263042;
+      color: #bae6fd;
+    }
+    .muted-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .hidden { display: none; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="badge">SISTEM_ALTA • Setup Sementara</div>
+      <h1>Generator 3FA Admin &amp; File <code>.alta-key</code></h1>
+      <p class="sub">Semua proses kriptografi berjalan 100% lokal di browser HP/PC kamu. Tidak ada data yang dikirim ke server mana pun.</p>
+    </div>
+
+    <div class="alert alert-err">
+      <strong>PENTING — Keamanan Repo Public:</strong> Setelah selesai generate, salin 5 Secret ke Cloudflare Dashboard, lalu simpan file <code>admin.alta-key</code> di tempat aman (offline / Drive pribadi). <strong>Segera hapus file <code>setup-3fa.html</code> ini dari GitHub</strong> dan jangan pernah upload <code>.alta-key</code> atau secret apa pun ke repo Public.
+    </div>
+
+    <!-- ENV CHECK -->
+    <div class="card">
+      <div class="step-head">
+        <div class="step-num">0</div>
+        <h2>Cek Origin &amp; Dukungan Browser</h2>
+      </div>
+      <div class="kv-list" id="envBox">
+        <div class="kv-row"><span class="kv-k">Origin saat ini</span><span id="envOrigin">-</span></div>
+        <div class="kv-row"><span class="kv-k">Target RP_ID (security.js)</span><span>konhi-px.github.io</span></div>
+        <div class="kv-row"><span class="kv-k">Web Crypto API</span><span id="envCrypto">-</span></div>
+        <div class="kv-row"><span class="kv-k">WebAuthn (Sidik Jari)</span><span id="envWebAuthn">-</span></div>
+      </div>
+      <div id="envWarn" class="status"></div>
+    </div>
+
+    <!-- STEP 1: REGISTER FINGERPRINT -->
+    <div class="card">
+      <div class="step-head">
+        <div class="step-num">1</div>
+        <h2>Daftarkan Sidik Jari Admin (WebAuthn ES256)</h2>
+      </div>
+      <p>Tekan tombol di bawah untuk membuat kunci biometrik baru khusus admin di origin <code>https://konhi-px.github.io</code>. Sidik jari kamu tidak disimpan — hanya <strong>Credential ID</strong> dan <strong>Public Key (SPKI)</strong> yang keluar.</p>
+
+      <label for="adminLabel">Nama perangkat / label (opsional, hanya untuk tampilan dialog)</label>
+      <input type="text" id="adminLabel" value="ALTA Admin (HP Utama)" maxlength="48" />
+
+      <div class="row">
+        <button class="btn-primary" id="btnRegister">Daftarkan Sidik Jari Sekarang</button>
+      </div>
+      <div id="regStatus" class="status"></div>
+
+      <div id="regResult" class="hidden">
+        <div class="secret-box">
+          <div class="secret-top">
+            <span class="secret-name">ADMIN_WEBAUTHN_CRED_ID</span>
+            <button class="btn-sm" data-copy="outCredId">Salin</button>
+          </div>
+          <div class="secret-val" id="outCredId"></div>
+        </div>
+        <div class="secret-box">
+          <div class="secret-top">
+            <span class="secret-name">ADMIN_WEBAUTHN_PUBKEY</span>
+            <button class="btn-sm" data-copy="outPubKey">Salin</button>
+          </div>
+          <div class="secret-val" id="outPubKey"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: SECRETS + .ALTA-KEY -->
+    <div class="card">
+      <div class="step-head">
+        <div class="step-num">2</div>
+        <h2>Buat Master Key, Session Secret &amp; File <code>.alta-key</code></h2>
+      </div>
+      <p>File <code>.alta-key</code> dienkripsi memakai <strong>PBKDF2-SHA256 (100.000 iterasi) + AES-256-GCM</strong> dan dikunci ke <code>ADMIN_WEBAUTHN_CRED_ID</code> dari Langkah 1, persis mengikuti format validasi <code>security.js</code>.</p>
+
+      <label for="inMasterKey">ADMIN_MASTER_KEY (min. 24 karakter disarankan)</label>
+      <div class="input-group">
+        <input type="text" id="inMasterKey" placeholder="Klik Acak atau isi sendiri..." autocomplete="off" spellcheck="false" />
+        <button class="btn-sm" id="btnGenMaster">Acak</button>
+      </div>
+
+      <label for="inSessionSecret">SESSION_SECRET (untuk tanda tangan HMAC sesi 30 hari)</label>
+      <div class="input-group">
+        <input type="text" id="inSessionSecret" placeholder="Klik Acak (48 byte)..." autocomplete="off" spellcheck="false" />
+        <button class="btn-sm" id="btnGenSession">Acak</button>
+      </div>
+
+      <label for="inPassphrase">ALTA_KEY_PASSPHRASE (kunci pembuka file <code>.alta-key</code>)</label>
+      <div class="input-group">
+        <input type="text" id="inPassphrase" placeholder="Klik Acak atau isi passphrase kuat..." autocomplete="off" spellcheck="false" />
+        <button class="btn-sm" id="btnGenPass">Acak</button>
+      </div>
+
+      <div class="row">
+        <button class="btn-primary" id="btnGenKeyFile" disabled>Generate File admin.alta-key</button>
+        <button class="btn-ok" id="btnDownloadKey" disabled>Download admin.alta-key</button>
+        <button class="btn-sm" id="btnCopyKeyJson" disabled>Salin Isi JSON</button>
+      </div>
+      <div class="muted-note">Kalau Brave Android otomatis menambah akhiran <code>.txt</code> saat download, biarkan atau rename jadi <code>admin.alta-key</code> (isinya tetap JSON valid).</div>
+      <div id="keyStatus" class="status"></div>
+
+      <div id="keyJsonWrap" class="hidden">
+        <label for="outKeyJson">Preview isi file <code>admin.alta-key</code> (terenkripsi AES-256-GCM)</label>
+        <textarea id="outKeyJson" readonly></textarea>
+      </div>
+    </div>
+
+    <!-- STEP 3: SELF TEST -->
+    <div class="card">
+      <div class="step-head">
+        <div class="step-num">3</div>
+        <h2>Tes Verifikasi Lokal (Sama Persis dengan <code>security.js</code>)</h2>
+      </div>
+      <p>Uji coba langsung dekripsi <code>.alta-key</code> + tanda tangan sidik jari WebAuthn ES256 (termasuk konversi DER &rarr; IEEE P1363 dan cek flag <code>UP + UV</code>) sebelum memasukkan secret ke Cloudflare.</p>
+      <div class="row">
+        <button class="btn-primary" id="btnSelfTest" disabled>Jalankan Tes 3FA Lokal</button>
+      </div>
+      <div id="testStatus" class="status"></div>
+    </div>
+
+    <!-- STEP 4: SUMMARY FOR CLOUDFLARE -->
+    <div class="card">
+      <div class="step-head">
+        <div class="step-num">4</div>
+        <h2>Daftar 5 Secret untuk Cloudflare Worker</h2>
+      </div>
+      <p>Masuk ke <strong>Cloudflare Dashboard &rarr; Workers &amp; Pages &rarr; <code>alta-social-backend</code> &rarr; Settings &rarr; Variables and Secrets</strong>, lalu tambahkan 5 nama ini dengan tipe <strong>Secret</strong> (bukan Plaintext):</p>
+
+      <div class="secret-box">
+        <div class="secret-top"><span class="secret-name">ADMIN_MASTER_KEY</span><button class="btn-sm" data-copy-input="inMasterKey">Salin</button></div>
+        <div class="secret-val" id="sumMaster">-</div>
+      </div>
+      <div class="secret-box">
+        <div class="secret-top"><span class="secret-name">SESSION_SECRET</span><button class="btn-sm" data-copy-input="inSessionSecret">Salin</button></div>
+        <div class="secret-val" id="sumSession">-</div>
+      </div>
+      <div class="secret-box">
+        <div class="secret-top"><span class="secret-name">ALTA_KEY_PASSPHRASE</span><button class="btn-sm" data-copy-input="inPassphrase">Salin</button></div>
+        <div class="secret-val" id="sumPass">-</div>
+      </div>
+      <div class="secret-box">
+        <div class="secret-top"><span class="secret-name">ADMIN_WEBAUTHN_CRED_ID</span><button class="btn-sm" data-copy="outCredId">Salin</button></div>
+        <div class="secret-val" id="sumCredId">-</div>
+      </div>
+      <div class="secret-box">
+        <div class="secret-top"><span class="secret-name">ADMIN_WEBAUTHN_PUBKEY</span><button class="btn-sm" data-copy="outPubKey">Salin</button></div>
+        <div class="secret-val" id="sumPubKey">-</div>
+      </div>
+
+      <div class="row">
+        <button class="btn-sm" id="btnCopyAll">Salin Semua 5 Secret (Format .env)</button>
+      </div>
+
+      <ul class="checklist">
+        <li>Simpan <code>ADMIN_MASTER_KEY</code> (buat login admin) &amp; file <code>admin.alta-key</code> di tempat aman (terpisah dari repo GitHub).</li>
+        <li><code>SESSION_SECRET</code> &amp; <code>ALTA_KEY_PASSPHRASE</code> cukup tersimpan di Cloudflare Secret (tidak perlu diketik saat login harian).</li>
+        <li>Setelah selesai &amp; tes hijau, <strong>hapus <code>setup-3fa.html</code> dari GitHub</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Disalin!</div>
+
+  <script>
+    (() => {
+      const RP_ID = 'konhi-px.github.io';
+      const EXPECTED_ORIGIN = 'https://konhi-px.github.io';
+      const PBKDF2_ITER = 100000;
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+
+      const state = {
+        credId: '',
+        pubKeySpkiB64u: '',
+        altaKeyObj: null,
+        altaKeyJsonStr: '',
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function bytesToB64url(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function b64urlToBytes(str) {
+        if (typeof str !== 'string' || !str.length) throw new Error('Invalid base64url');
+        const pad = '='.repeat((4 - (str.length % 4)) % 4);
+        const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function concatBytes(a, b) {
+        const out = new Uint8Array(a.length + b.length);
+        out.set(a, 0);
+        out.set(b, a.length);
+        return out;
+      }
+
+      function randomB64url(byteLen) {
+        return bytesToB64url(crypto.getRandomValues(new Uint8Array(byteLen)));
+      }
+
+      function showStatus(elId, msg, type) {
+        const el = $(elId);
+        el.textContent = msg;
+        el.className = `status show ${type}`;
+      }
+
+      let toastTimer = null;
+      function toast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+      }
+
+      async function copyText(text) {
+        if (!text) { toast('Belum ada nilai'); return; }
+        try {
+          await navigator.clipboard.writeText(text);
+          toast('Disalin!');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          toast('Disalin!');
+        }
+      }
+
+      function syncSummary() {
+        $('sumMaster').textContent = $('inMasterKey').value.trim() || '-';
+        $('sumSession').textContent = $('inSessionSecret').value.trim() || '-';
+        $('sumPass').textContent = $('inPassphrase').value.trim() || '-';
+        $('sumCredId').textContent = state.credId || '-';
+        $('sumPubKey').textContent = state.pubKeySpkiB64u || '-';
+        $('btnGenKeyFile').disabled = !state.credId;
+        $('btnSelfTest').disabled = !(state.credId && state.pubKeySpkiB64u && state.altaKeyObj);
+      }
+
+      // Check environment
+      function checkEnv() {
+        const origin = window.location.origin;
+        const originOk = origin === EXPECTED_ORIGIN;
+        const cryptoOk = !!(window.crypto && crypto.subtle && crypto.getRandomValues);
+        const webAuthnOk = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+
+        $('envOrigin').textContent = origin;
+        $('envOrigin').className = originOk ? 'kv-v-ok' : 'kv-v-err';
+        $('envCrypto').textContent = cryptoOk ? 'OK' : 'Tidak didukung';
+        $('envCrypto').className = cryptoOk ? 'kv-v-ok' : 'kv-v-err';
+        $('envWebAuthn').textContent = webAuthnOk ? 'OK' : 'Tidak didukung';
+        $('envWebAuthn').className = webAuthnOk ? 'kv-v-ok' : 'kv-v-err';
+
+        if (!originOk) {
+          showStatus(
+            'envWarn',
+            `Origin saat ini (${origin}) BUKAN ${EXPECTED_ORIGIN}. Upload sementara file ini ke repo GitHub (mis. konhi-px/admin/setup-3fa.html) lalu buka lewat https://konhi-px.github.io/admin/setup-3fa.html agar registrasi sidik jari valid.`,
+            'warn'
+          );
+          $('btnRegister').disabled = true;
+        } else if (!cryptoOk || !webAuthnOk) {
+          showStatus(
+            'envWarn',
+            'Browser ini belum mendukung Web Crypto API atau WebAuthn. Gunakan Brave / Chrome terbaru di Android atau desktop.',
+            'err'
+          );
+          $('btnRegister').disabled = true;
+        } else {
+          showStatus('envWarn', 'Siap! Origin sudah cocok dengan RP_ID di security.js.', 'ok');
+        }
+      }
+
+      // Minimal CBOR decoder fallback (only if response.getPublicKey() is missing)
+      function decodeCbor(bytes, start = 0) {
+        let offset = start;
+        const readUint = (info) => {
+          if (info < 24) return info;
+          if (info === 24) return bytes[offset++];
+          if (info === 25) { const v = (bytes[offset] << 8) | bytes[offset + 1]; offset += 2; return v; }
+          if (info === 26) {
+            const v = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false);
+            offset += 4;
+            return v;
+          }
+          throw new Error('Unsupported CBOR int');
+        };
+        const readItem = () => {
+          const initial = bytes[offset++];
+          const major = initial >> 5;
+          const info = initial & 0x1f;
+          if (major === 0) return readUint(info);
+          if (major === 1) return -1 - readUint(info);
+          if (major === 2) {
+            const len = readUint(info);
+            const slice = bytes.subarray(offset, offset + len);
+            offset += len;
+            return slice;
+          }
+          if (major === 3) {
+            const len = readUint(info);
+            const slice = bytes.subarray(offset, offset + len);
+            offset += len;
+            return dec.decode(slice);
+          }
+          if (major === 4) {
+            const len = readUint(info);
+            const arr = [];
+            for (let i = 0; i < len; i++) arr.push(readItem());
+            return arr;
+          }
+          if (major === 5) {
+            const len = readUint(info);
+            const map = new Map();
+            for (let i = 0; i < len; i++) map.set(readItem(), readItem());
+            return map;
+          }
+          throw new Error('Unsupported CBOR major type: ' + major);
+        };
+        return readItem();
+      }
+
+      function extractSpkiFromAttestation(attestationObjectBuf) {
+        const attObj = decodeCbor(new Uint8Array(attestationObjectBuf));
+        const authData = attObj.get('authData');
+        if (!authData || authData.length < 55) throw new Error('authData terlalu pendek');
+        const flags = authData[32];
+        if ((flags & 0x40) === 0) throw new Error('Attested credential data tidak ada');
+        const credIdLen = (authData[53] << 8) | authData[54];
+        const coseStart = 55 + credIdLen;
+        const coseKey = decodeCbor(authData, coseStart);
+        // kty=2 (EC2), alg=-7 (ES256), crv=1 (P-256), x=-2, y=-3
+        if (coseKey.get(1) !== 2 || coseKey.get(3) !== -7 || coseKey.get(-1) !== 1) {
+          throw new Error('Kunci bukan ES256 (ECDSA P-256)');
+        }
+        const x = coseKey.get(-2);
+        const y = coseKey.get(-3);
+        if (!(x instanceof Uint8Array) || !(y instanceof Uint8Array) || x.length !== 32 || y.length !== 32) {
+          throw new Error('Koordinat public key P-256 tidak valid');
+        }
+        // Standard ASN.1 DER SubjectPublicKeyInfo prefix for uncompressed EC P-256 key
+        const prefix = new Uint8Array([
+          0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+          0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04
+        ]);
+        const spki = new Uint8Array(prefix.length + 64);
+        spki.set(prefix, 0);
+        spki.set(x, prefix.length);
+        spki.set(y, prefix.length + 32);
+        return spki;
+      }
+
+      // Same DER -> IEEE P1363 helper as security.js
+      function derToP1363(der) {
+        let offset = 0;
+        if (der[offset++] !== 0x30) throw new Error('Bad DER sequence');
+        let seqLen = der[offset++];
+        if (seqLen & 0x80) {
+          if (seqLen !== 0x81) throw new Error('Unsupported DER length');
+          seqLen = der[offset++];
+        }
+        if (offset + seqLen !== der.length) throw new Error('Invalid DER length');
+
+        const readInt = () => {
+          if (der[offset++] !== 0x02) throw new Error('Expected DER INTEGER');
+          const len = der[offset++];
+          let val = der.subarray(offset, offset + len);
+          offset += len;
+          if (val.length === 33 && val[0] === 0x00) val = val.subarray(1);
+          if (val.length > 32) throw new Error('ECDSA integer > 32 bytes');
+          const out = new Uint8Array(32);
+          out.set(val, 32 - val.length);
+          return out;
+        };
+
+        const r = readInt();
+        const s = readInt();
+        if (offset !== der.length) throw new Error('Trailing DER bytes');
+        return concatBytes(r, s);
+      }
+
+      // Step 1: WebAuthn Register
+      $('btnRegister').addEventListener('click', async () => {
+        try {
+          $('btnRegister').disabled = true;
+          showStatus('regStatus', 'Menunggu konfirmasi sidik jari / kunci layar...', 'warn');
+
+          const displayLabel = $('adminLabel').value.trim() || 'ALTA Admin';
+          const userId = crypto.getRandomValues(new Uint8Array(16));
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: 'SISTEM_ALTA Admin', id: RP_ID },
+              user: {
+                id: userId,
+                name: 'admin@sistem-alta',
+                displayName: displayLabel,
+              },
+              pubKeyCredParams: [{ type: 'public-key', alg: -7 }], // ES256 (P-256)
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                residentKey: 'preferred',
+                userVerification: 'required',
+              },
+              timeout: 60000,
+              attestation: 'none',
+            },
+          });
+
+          if (!cred) throw new Error('Registrasi dibatalkan');
+
+          const resp = cred.response;
+          const credIdB64u = bytesToB64url(new Uint8Array(cred.rawId));
+          let spkiBytes;
+
+          if (typeof resp.getPublicKey === 'function') {
+            const alg = typeof resp.getPublicKeyAlgorithm === 'function' ? resp.getPublicKeyAlgorithm() : -7;
+            if (alg !== -7) throw new Error(`Algoritma tidak cocok (${alg}), wajib ES256 (-7)`);
+            const spkiBuf = resp.getPublicKey();
+            if (!spkiBuf) throw new Error('getPublicKey() kosong');
+            spkiBytes = new Uint8Array(spkiBuf);
+          } else {
+            spkiBytes = extractSpkiFromAttestation(resp.attestationObject);
+          }
+
+          // Validate importable as ECDSA P-256 SPKI
+          await crypto.subtle.importKey(
+            'spki',
+            spkiBytes,
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            false,
+            ['verify']
+          );
+
+          state.credId = credIdB64u;
+          state.pubKeySpkiB64u = bytesToB64url(spkiBytes);
+          state.altaKeyObj = null;
+          state.altaKeyJsonStr = '';
+          $('btnDownloadKey').disabled = true;
+          $('btnCopyKeyJson').disabled = true;
+          $('keyJsonWrap').classList.add('hidden');
+
+          $('outCredId').textContent = state.credId;
+          $('outPubKey').textContent = state.pubKeySpkiB64u;
+          $('regResult').classList.remove('hidden');
+          showStatus('regStatus', 'Berhasil! Sidik jari ES256 terdaftar dan SPKI valid. Lanjut ke Langkah 2 untuk membuat file admin.alta-key.', 'ok');
+          syncSummary();
+        } catch (err) {
+          showStatus('regStatus', `Gagal registrasi: ${err.message || err}`, 'err');
+        } finally {
+          if (window.location.origin === EXPECTED_ORIGIN) $('btnRegister').disabled = false;
+        }
+      });
+
+      // Random generators
+      $('btnGenMaster').addEventListener('click', () => {
+        $('inMasterKey').value = 'ALTA_' + randomB64url(27);
+        syncSummary();
+      });
+      $('btnGenSession').addEventListener('click', () => {
+        $('inSessionSecret').value = randomB64url(48);
+        syncSummary();
+      });
+      $('btnGenPass').addEventListener('click', () => {
+        $('inPassphrase').value = randomB64url(32);
+        syncSummary();
+      });
+
+      ['inMasterKey', 'inSessionSecret', 'inPassphrase'].forEach((id) => {
+        $(id).addEventListener('input', syncSummary);
+      });
+
+      // Step 2: Generate encrypted .alta-key
+      $('btnGenKeyFile').addEventListener('click', async () => {
+        try {
+          if (!state.credId) throw new Error('Daftarkan sidik jari dulu di Langkah 1');
+          const masterKey = $('inMasterKey').value.trim();
+          const sessionSecret = $('inSessionSecret').value.trim();
+          const passphrase = $('inPassphrase').value.trim();
+
+          if (masterKey.length < 8) throw new Error('ADMIN_MASTER_KEY minimal 8 karakter (disarankan klik Acak).');
+          if (sessionSecret.length < 8) throw new Error('SESSION_SECRET minimal 8 karakter (disarankan klik Acak).');
+          if (passphrase.length < 8) throw new Error('ALTA_KEY_PASSPHRASE minimal 8 karakter (disarankan klik Acak).');
+
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const payload = {
+            role: 'admin',
+            credId: state.credId,
+            app: 'SISTEM_ALTA',
+            createdAt: new Date().toISOString(),
+          };
+
+          const baseKey = await crypto.subtle.importKey(
+            'raw',
+            enc.encode(passphrase),
+            'PBKDF2',
+            false,
+            ['deriveKey']
+          );
+          const aesKey = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' },
+            baseKey,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['encrypt']
+          );
+          const ctBuf = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv },
+            aesKey,
+            enc.encode(JSON.stringify(payload))
+          );
+
+          const altaKeyObj = {
+            v: 1,
+            iter: PBKDF2_ITER,
+            salt: bytesToB64url(salt),
+            iv: bytesToB64url(iv),
+            ct: bytesToB64url(new Uint8Array(ctBuf)),
+          };
+
+          state.altaKeyObj = altaKeyObj;
+          state.altaKeyJsonStr = JSON.stringify(altaKeyObj, null, 2);
+          $('outKeyJson').value = state.altaKeyJsonStr;
+          $('keyJsonWrap').classList.remove('hidden');
+          $('btnDownloadKey').disabled = false;
+          $('btnCopyKeyJson').disabled = false;
+
+          showStatus('keyStatus', 'File admin.alta-key berhasil dibuat (PBKDF2-SHA256 100.000 iterasi + AES-256-GCM). Klik Download lalu lanjut Tes Lokal di Langkah 3.', 'ok');
+          syncSummary();
+        } catch (err) {
+          showStatus('keyStatus', `Gagal generate .alta-key: ${err.message || err}`, 'err');
+        }
+      });
+
+      $('btnDownloadKey').addEventListener('click', () => {
+        if (!state.altaKeyJsonStr) return;
+        const blob = new Blob([state.altaKeyJsonStr], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'admin.alta-key';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast('Mengunduh admin.alta-key');
+      });
+
+      $('btnCopyKeyJson').addEventListener('click', () => copyText(state.altaKeyJsonStr));
+
+      // Step 3: Local self-test mirroring security.js
+      $('btnSelfTest').addEventListener('click', async () => {
+        try {
+          showStatus('testStatus', 'Mengetes dekripsi .alta-key lalu meminta sidik jari...', 'warn');
+          const passphrase = $('inPassphrase').value.trim();
+          const obj = state.altaKeyObj;
+          if (!obj || obj.v !== 1) throw new Error('Format .alta-key tidak valid');
+          if (!Number.isInteger(obj.iter) || obj.iter < 10000 || obj.iter > 100000) throw new Error('Iterasi PBKDF2 di luar batas');
+
+          const salt = b64urlToBytes(obj.salt);
+          const iv = b64urlToBytes(obj.iv);
+          const ct = b64urlToBytes(obj.ct);
+          const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+          const aesKey = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: obj.iter, hash: 'SHA-256' },
+            baseKey,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['decrypt']
+          );
+          const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+          const payload = JSON.parse(dec.decode(plainBuf));
+          if (payload.role !== 'admin' || payload.credId !== state.credId) {
+            throw new Error('Isi dekripsi .alta-key tidak cocok dengan credId');
+          }
+
+          // Test WebAuthn assertion
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+          const expectedChalB64u = bytesToB64url(challenge);
+
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge,
+              rpId: RP_ID,
+              allowCredentials: [{ type: 'public-key', id: b64urlToBytes(state.credId) }],
+              userVerification: 'required',
+              timeout: 60000,
+            },
+          });
+
+          if (!assertion) throw new Error('Verifikasi sidik jari dibatalkan');
+          const aResp = assertion.response;
+          const clientDataBytes = new Uint8Array(aResp.clientDataJSON);
+          const cd = JSON.parse(dec.decode(clientDataBytes));
+          if (cd.type !== 'webauthn.get') throw new Error('clientData.type tidak valid');
+          if (cd.origin !== EXPECTED_ORIGIN) throw new Error(`Origin mismatch: ${cd.origin}`);
+          if (cd.challenge !== expectedChalB64u) throw new Error('Challenge mismatch');
+
+          const authData = new Uint8Array(aResp.authenticatorData);
+          const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(RP_ID)));
+          const gotRpHash = authData.subarray(0, 32);
+          for (let i = 0; i < 32; i++) {
+            if (rpHash[i] !== gotRpHash[i]) throw new Error('rpIdHash mismatch');
+          }
+
+          const flags = authData[32];
+          if ((flags & 0x01) === 0) throw new Error('Flag UP (User Present) mati');
+          if ((flags & 0x04) === 0) throw new Error('Flag UV (User Verified / Sidik Jari) mati');
+
+          const cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', clientDataBytes));
+          const signedData = concatBytes(authData, cdHash);
+          const sigP1363 = derToP1363(new Uint8Array(aResp.signature));
+
+          const pubKey = await crypto.subtle.importKey(
+            'spki',
+            b64urlToBytes(state.pubKeySpkiB64u),
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            false,
+            ['verify']
+          );
+          const verified = await crypto.subtle.verify(
+            { name: 'ECDSA', hash: 'SHA-256' },
+            pubKey,
+            sigP1363,
+            signedData
+          );
+          if (!verified) throw new Error('Signature ECDSA ES256 gagal diverifikasi');
+
+          showStatus(
+            'testStatus',
+            'LULUS SEMUA!\n- Layer 2 (.alta-key PBKDF2-SHA256 + AES-256-GCM): VALID\n- Layer 3 (WebAuthn ES256 + rpIdHash + origin + UP/UV + DER->P1363): VALID\nAman dipakai di Cloudflare Worker (security.js).',
+            'ok'
+          );
+        } catch (err) {
+          showStatus('testStatus', `Tes gagal: ${err.message || err}`, 'err');
+        }
+      });
+
+      // Copy buttons
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => copyText($(btn.dataset.copy).textContent.trim()));
+      });
+      document.querySelectorAll('[data-copy-input]').forEach((btn) => {
+        btn.addEventListener('click', () => copyText($(btn.dataset.copyInput).value.trim()));
+      });
+      $('btnCopyAll').addEventListener('click', () => {
+        const lines = [
+          `ADMIN_MASTER_KEY=${$('inMasterKey').value.trim()}`,
+          `SESSION_SECRET=${$('inSessionSecret').value.trim()}`,
+          `ALTA_KEY_PASSPHRASE=${$('inPassphrase').value.trim()}`,
+          `ADMIN_WEBAUTHN_CRED_ID=${state.credId}`,
+          `ADMIN_WEBAUTHN_PUBKEY=${state.pubKeySpkiB64u}`,
+        ];
+        copyText(lines.join('\n'));
+      });
+
+      // Pre-fill strong random values on load for convenience
+      $('inMasterKey').value = 'ALTA_' + randomB64url(27);
+      $('inSessionSecret').value = randomB64url(48);
+      $('inPassphrase').value = randomB64url(32);
+
+      checkEnv();
+      syncSummary();
+    })();
+  </script>
+</body>
+</html>
