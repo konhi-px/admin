@@ -3,6 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SISTEM ALTA">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>SISTEM - ALTA · Admin 1x Klik</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,17 +30,41 @@
             --emerald: #10b981;
             --rose: #f43f5e;
         }
-        * { box-sizing: border-box; }
-        body {
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
             margin: 0;
             background: var(--bg);
             color: var(--text);
+            min-height: 100dvh;
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+        }
+        button, a, select, input, textarea { touch-action: manipulation; }
+        body {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             line-height: 1.5;
-            min-height: 100vh;
+            padding-top: env(safe-area-inset-top, 0px);
         }
         .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-        .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px calc(72px + env(safe-area-inset-bottom, 0px)); }
+        .wrap {
+            max-width: 560px;
+            margin: 0 auto;
+            padding:
+                14px
+                max(14px, env(safe-area-inset-right, 0px))
+                calc(72px + env(safe-area-inset-bottom, 0px))
+                max(14px, env(safe-area-inset-left, 0px));
+        }
+        @media (max-width: 640px) {
+            input, select, textarea { font-size: 16px !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
 
         /* TOPBAR */
         .topbar {
@@ -668,9 +700,24 @@
             <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="showOnlinePlayersModal()" title="Lihat Player Online Real-Time">
                 <span>🟢</span><span id="topbar-online-count" class="mono">0</span><span>Online</span>
             </button>
+            <button type="button" class="gear-btn hidden" id="btn-adm-pwa-install" title="Pasang App ke Layar Utama" style="border-color:rgba(52,211,153,0.5);color:#a7f3d0;">📲 Pasang</button>
             <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu <span id="adm-gear-chat-badge" class="pill pill-warn hidden">0</span></button>
         </div>
     </header>
+    <style>
+        .adm-ios-modal { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.75); padding:16px; }
+        .adm-ios-modal.hidden { display:none !important; }
+    </style>
+    <div id="adm-ios-guide-modal" class="adm-ios-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-ios-guide-title">
+        <div style="width:100%;max-width:340px;border-radius:14px;background:#0f1624;border:1px solid rgba(34,211,238,0.45);padding:16px;color:#f1f5f9;">
+            <div id="adm-ios-guide-title" style="font-weight:800;font-size:0.9rem;color:#67e8f9;margin-bottom:8px;">📲 Pasang di iPhone / iPad</div>
+            <ol style="margin:0 0 12px;padding-left:18px;font-size:0.8rem;color:#cbd5e1;line-height:1.55;">
+                <li>Ketuk tombol <strong style="color:#fff;">Bagikan (Share)</strong> di toolbar Safari.</li>
+                <li>Pilih <strong style="color:#fff;">Tambah ke Layar Utama</strong>, lalu ketuk <strong style="color:#fff;">Tambah</strong>.</li>
+            </ol>
+            <button type="button" onclick="document.getElementById('adm-ios-guide-modal').classList.add('hidden')" class="btn btn-cyan btn-sm btn-full">Mengerti</button>
+        </div>
+    </div>
     <div id="adm-offline-lock-banner" class="hidden" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(244,63,94,0.65);background:rgba(127,29,29,0.38);color:#fecdd3;font-size:0.82rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <span id="adm-conn-banner-text">🔴 KONEKSI OFFLINE — Panel Admin bersifat Online-Only. Perubahan server dikunci hingga koneksi pulih.</span>
         <button type="button" class="btn btn-sm btn-cyan" id="btn-adm-check-conn" onclick="checkAdminServerConnectivity(true)">↻ Cek Koneksi</button>
@@ -5936,7 +5983,11 @@
             const isLedgerErr = audit.auditError === 'ERROR_LOAD_LEDGER';
             warnLedger.classList.toggle('hidden', !isLedgerErr);
             if (isLedgerErr) {
-                warnLedger.innerHTML = '🚨 <strong>ERROR_LOAD_LEDGER:</strong> Sumber daftar pemain gagal dimuat penuh saat Brankas beredar! Audit menolak fallback 0 Gold demi keamanan.';
+                const loadedN = Number.isFinite(Number(audit.loadedPlayers)) ? Number(audit.loadedPlayers) : (Array.isArray(audit.players) ? audit.players.length : cachedPlayerRecords.length);
+                const expectedN = Number.isFinite(Number(audit.expectedPlayers)) ? Number(audit.expectedPlayers) : '?';
+                const missN = Number.isFinite(Number(audit.missingPlayerReads)) ? Number(audit.missingPlayerReads) : 0;
+                const srcInfo = audit.sourceSummary ? ` · ${escapeHtml(String(audit.sourceSummary))}` : '';
+                warnLedger.innerHTML = `🚨 <strong>ERROR_LOAD_LEDGER:</strong> Sumber daftar pemain gagal dimuat penuh (${loadedN}/${expectedN} akun, gagal baca: ${missN}${srcInfo}). Audit menolak fallback 0 Gold demi keamanan saldo.`;
             }
         }
         const warnTower = document.getElementById('vault-warn-tower');
@@ -6069,30 +6120,137 @@
         updateGlobalEconomyIndicators();
     }
 
+    function parsePlayersListPayload(raw) {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (raw && typeof raw === 'object') {
+            return Object.entries(raw).map(([k, v]) => {
+                if (v && typeof v === 'object') return { accountId: v.accountId || k.replace(/^player:/, ''), ...v };
+                return null;
+            }).filter(Boolean);
+        }
+        return [];
+    }
+
+    function formatReconcileErrorDetail(err, fallbackStep, loadedCount, expectedCount) {
+        const data = (err && err.data && typeof err.data === 'object') ? err.data : {};
+        const step = data.failedStep || (err && err.step) || fallbackStep || 'unknown';
+        const statusCode = (err && err.status) ? `HTTP ${err.status}` : (err && err.name === 'AbortError' ? 'TIMEOUT' : (err && err.name === 'TypeError' ? 'CORS/JARINGAN' : 'ERR'));
+        const loaded = Number.isFinite(Number(data.loadedPlayers)) ? Number(data.loadedPlayers) : (Number.isFinite(Number(loadedCount)) ? Number(loadedCount) : null);
+        const expected = Number.isFinite(Number(data.expectedPlayers)) ? Number(data.expectedPlayers) : (Number.isFinite(Number(expectedCount)) ? Number(expectedCount) : null);
+        const countTxt = (loaded !== null || expected !== null) ? ` [termuat: ${loaded ?? '?'}/${expected ?? '?'}]` : '';
+        const missTxt = Number(data.missingPlayerReads) > 0 ? ` [gagal baca: ${data.missingPlayerReads}]` : '';
+        const srcTxt = data.sourceSummary ? ` [${data.sourceSummary}]` : '';
+        const baseMsg = (err && err.message) ? err.message : 'Gagal tanpa pesan.';
+        return {
+            message: `${baseMsg} (${statusCode} · tahap: ${step}${countTxt}${missTxt}${srcTxt})`,
+            diag: { step, status: (err && err.status) || 0, statusCode, loaded, expected, missingPlayerReads: data.missingPlayerReads || 0, failedKeys: data.failedKeys || [], sourceSummary: data.sourceSummary || '' }
+        };
+    }
+
     async function reconcileGoldVaultDiscrepancy() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const btn = document.getElementById('btn-vault-reconcile');
-        if (btn) btn.disabled = true;
+        const defaultBtnLabel = '⚖️ Rekonsiliasi Otomatis Selisih Kas';
+        let activeStep = 'list_players';
+        let loadedCount = null;
+        let expectedCount = null;
+        if (btn) {
+            if (btn.disabled && btn.dataset.reconciling === '1') return;
+            btn.disabled = true;
+            btn.dataset.reconciling = '1';
+            btn.textContent = '⏳ Memuat akun...';
+        }
         try {
+            // Tahap 1: selalu ambil indeks kunci akun pemain terbaru langsung dari backend (bukan cache lokal)
+            setMsg('vault-reconcile-msg', 'Memuat indeks daftar akun pemain penuh dari server...', false, true);
+            const listResp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent('player:')}&t=${Date.now()}`, {
+                method: 'GET',
+                credentials: 'include',
+                cache: 'no-store'
+            });
+            const listJson = await listResp.json().catch(() => null);
+            if (!listResp.ok || (listJson && listJson.ok === false)) {
+                const e = new Error((listJson && listJson.error) || `Gagal memuat indeks akun pemain (HTTP ${listResp.status})`);
+                e.status = listResp.status;
+                e.step = 'list_players';
+                e.data = listJson;
+                throw e;
+            }
+            const rawKeys = Array.isArray(listJson && listJson.keys)
+                ? listJson.keys
+                : (listJson && listJson.keys && typeof listJson.keys === 'object' ? Object.keys(listJson.keys) : []);
+            expectedCount = rawKeys.length;
+
+            // Tahap 2: selalu ambil audit ekonomi kanonis penuh (termasuk daftar pemain & verifikasi ALTA_CHAIN_V17)
+            activeStep = 'economy_audit';
+            setMsg('vault-reconcile-msg', `Memuat data ${expectedCount} akun & memeriksa integritas buku besar...`, false, true);
+            const auditRes = await workerApiFetch('/api/economy/audit', { method: 'GET' });
+            const preAudit = (auditRes && auditRes.audit) ? auditRes.audit : null;
+            if (auditRes && auditRes.vault) cachedEconomyVault = auditRes.vault;
+            if (preAudit) {
+                cachedEconomyAudit = preAudit;
+                const parsedPlayers = parsePlayersListPayload(preAudit.players);
+                if (parsedPlayers.length > 0 || (expectedCount === 0 && !preAudit.auditError)) {
+                    cachedPlayerRecords = parsedPlayers.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                }
+                loadedCount = Number.isFinite(Number(preAudit.loadedPlayers)) ? Number(preAudit.loadedPlayers) : parsedPlayers.length;
+                expectedCount = Number.isFinite(Number(preAudit.expectedPlayers)) ? Number(preAudit.expectedPlayers) : Math.max(expectedCount || 0, parsedPlayers.length);
+                renderGoldVaultScreen();
+                if (preAudit.auditError === 'ERROR_LOAD_LEDGER') {
+                    const e = new Error(`ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${loadedCount}/${expectedCount} akun, gagal baca: ${Number(preAudit.missingPlayerReads) || 0}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`);
+                    e.status = 409;
+                    e.step = 'economy_audit';
+                    e.data = {
+                        failedStep: 'economy_audit',
+                        loadedPlayers: loadedCount,
+                        expectedPlayers: expectedCount,
+                        missingPlayerReads: preAudit.missingPlayerReads,
+                        failedKeys: preAudit.failedKeys,
+                        sourceSummary: preAudit.sourceSummary
+                    };
+                    throw e;
+                }
+            }
+
+            // Tahap 3: jalankan rekonsiliasi atomik di server setelah daftar akun terkonfirmasi penuh
+            activeStep = 'reconcile_post';
+            if (btn) btn.textContent = '⏳ Merekonsiliasi...';
             setMsg('vault-reconcile-msg', 'Menjalankan rekonsiliasi otomatis selisih kas...', false, true);
             const res = await workerApiFetch('/api/economy/reconcile', {
                 method: 'POST',
-                body: { reason: 'ADMIN_PANEL_RECONCILE' }
+                body: { reason: 'ADMIN_PANEL_RECONCILE', verifiedPlayerCount: loadedCount }
             });
             if (res && res.vault) cachedEconomyVault = res.vault;
-            if (res && res.audit) cachedEconomyAudit = res.audit;
+            if (res && res.audit) {
+                cachedEconomyAudit = res.audit;
+                const postPlayers = parsePlayersListPayload(res.audit.players);
+                if (postPlayers.length > 0) {
+                    cachedPlayerRecords = postPlayers.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                }
+            }
             await syncAdminBootstrap({ silent: true });
             renderGoldVaultScreen();
             const delta = Number(res && res.deltaAdjusted) || 0;
             const label = res && res.reconciled
-                ? `⚖️ Rekonsiliasi selesai! Selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} Gold diselaraskan & disegel ke ledger.`
+                ? `⚖️ Rekonsiliasi selesai! (${loadedCount ?? cachedPlayerRecords.length} akun terverifikasi) Selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} Gold diselaraskan & disegel ke ledger.`
                 : '✓ Saldo kas sudah seimbang (0 selisih).';
             setMsg('vault-reconcile-msg', label);
             broadcastAltaSync('ECONOMY_RECONCILED', { deltaAdjusted: delta });
         } catch (err) {
-            setMsg('vault-reconcile-msg', 'Gagal rekonsiliasi: ' + err.message, true);
+            const info = formatReconcileErrorDetail(err, activeStep, loadedCount, expectedCount);
+            console.warn('[ALTA RECONCILE ERROR]', info.diag, err);
+            const warnLedger = document.getElementById('vault-warn-ledger');
+            if (warnLedger && String(info.message).includes('ERROR_LOAD_LEDGER')) {
+                warnLedger.classList.remove('hidden');
+                warnLedger.innerHTML = `🚨 <strong>ERROR_LOAD_LEDGER:</strong> ${escapeHtml(info.message)}`;
+            }
+            setMsg('vault-reconcile-msg', 'Gagal rekonsiliasi: ' + info.message, true);
         } finally {
-            if (btn) btn.disabled = !isAuthorized();
+            if (btn) {
+                delete btn.dataset.reconciling;
+                btn.textContent = defaultBtnLabel;
+                btn.disabled = !isAuthorized();
+            }
         }
     }
 
@@ -13075,6 +13233,36 @@
                 .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
                 .catch(() => {});
         }
+        (function initAdminPwaInstall() {
+            const btn = document.getElementById('btn-adm-pwa-install');
+            if (!btn || typeof window === 'undefined') return;
+            const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+            let deferredAdmPrompt = null;
+            if (!isStandalone && isIos) btn.classList.remove('hidden');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredAdmPrompt = e;
+                if (!isStandalone) btn.classList.remove('hidden');
+            });
+            window.addEventListener('appinstalled', () => {
+                deferredAdmPrompt = null;
+                btn.classList.add('hidden');
+            });
+            btn.addEventListener('click', async () => {
+                if (deferredAdmPrompt) {
+                    deferredAdmPrompt.prompt();
+                    await deferredAdmPrompt.userChoice.catch(() => null);
+                    deferredAdmPrompt = null;
+                    btn.classList.add('hidden');
+                    return;
+                }
+                if (isIos && !isStandalone) {
+                    const m = document.getElementById('adm-ios-guide-modal');
+                    if (m) m.classList.remove('hidden');
+                }
+            });
+        })();
     });
 </script>
 </body>
