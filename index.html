@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#121316">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SISTEM ALTA">
     <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
     <title>SISTEM - ALTA · Admin 1x Klik</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,6 +35,7 @@
             margin: 0;
             background: var(--bg);
             color: var(--text);
+            min-height: 100vh;
             min-height: 100dvh;
             overscroll-behavior-y: contain;
             touch-action: manipulation;
@@ -8345,11 +8346,19 @@
             '[2] TEMUAN ANOMALI & RISIKO OPERASIONAL'
         ];
         const warnings = [];
-        if (audit.auditError === 'ERROR_LOAD_LEDGER') warnings.push('- [KRITIS] ERROR_LOAD_LEDGER terdeteksi saat audit pemain.');
+        if (audit.auditError === 'ERROR_LOAD_LEDGER') {
+            const missInfo = (audit.loadedPlayers !== undefined && audit.expectedPlayers !== undefined)
+                ? ` [termuat: ${audit.loadedPlayers}/${audit.expectedPlayers}, gagal baca: ${audit.missingPlayerReads || 0}]`
+                : '';
+            const reasonInfo = (Array.isArray(audit.failedReasons) && audit.failedReasons.length)
+                ? ` — ${audit.failedReasons.slice(0, 2).join(' | ')}`
+                : '';
+            warnings.push(`- [KRITIS] ERROR_LOAD_LEDGER terdeteksi saat audit pemain${missInfo}${reasonInfo}.`);
+        }
         if ((Number(vault.towerPoolGold) || 0) <= 0) warnings.push('- [KRITIS] Kas Menara kosong (0 Gold). Pemain hanya menerima EXP & Bintang.');
         const stockTotal = Object.values(vault.shopStock || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
         if (stockTotal <= 0) warnings.push('- [PERINGATAN] Semua stok Toko bernilai 0. Segera restok di layar Toko.');
-        if (audit.auditOk === false) warnings.push(`- [KRITIS] Audit kas 8-kantong selisih ${audit.discrepancy} Gold!`);
+        if (!audit.auditError && Number(audit.discrepancy || 0) !== 0) warnings.push(`- [KRITIS] Audit kas 8-kantong selisih ${audit.discrepancy} Gold!`);
         if (audit.hashMatch === 'MISMATCH') warnings.push('- [PERINGATAN] Hash ledger tercatat MISMATCH terhadap computedHash — lakukan Rekonsiliasi.');
         const cheaters = cachedPlayerRecords.filter(p => p && p.cheatFlagged);
         if (cheaters.length) warnings.push(`- [KEAMANAN] ${cheaters.length} akun ditandai anti-cheat (${cheaters.map(c => c.accountId).join(', ')}).`);
